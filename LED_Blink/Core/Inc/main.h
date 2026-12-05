@@ -5,8 +5,8 @@
   * @brief          : Header for main.c file.
   *                   This file contains the common defines of the application.
   ******************************************************************************
-  * Board  : STM32F401CCU6 "Black Pill"
-  * LED    : PC13, active-low (pin LOW = LED ON)
+  * Board settings (LED pin, wiring, blink timing) are NOT here:
+  * they are all in board_config.h.
   ******************************************************************************
   */
 /* USER CODE END Header */
@@ -50,13 +50,9 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define LED_Pin GPIO_PIN_13
-#define LED_GPIO_Port GPIOC
 
 /* USER CODE BEGIN Private defines */
-/* The Black Pill LED is wired between 3V3 and PC13, so it lights when PC13 is LOW. */
-#define LED_ON_STATE   GPIO_PIN_RESET
-#define LED_OFF_STATE  GPIO_PIN_SET
+
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus
