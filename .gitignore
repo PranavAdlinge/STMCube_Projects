@@ -1,0 +1,20 @@
+# STM32CubeIDE build output
+**/Debug/
+**/Release/
+
+# Per-machine IDE state (CubeIDE recreates these)
+**/.settings/
+*.launch
+.metadata/
+RemoteSystemsTempFiles/
+
+# CubeMX backups / caches
+*.ioc.bak
+**/Backup/
+.mxproject
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
