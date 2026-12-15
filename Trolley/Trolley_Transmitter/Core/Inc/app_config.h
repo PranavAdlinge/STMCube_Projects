@@ -45,8 +45,31 @@
 #define DRIVE_MODE              DRIVE_MODE_ARCADE_TWO_STICKS
 
 /* Steering strength in the arcade modes, percent of full speed (10..100).
-   Lower = gentler turns. */
+   Lower = gentler turns and slower turning on the spot. */
 #define STEERING_PERCENT        60
+
+/* The trolley steers by running its two wheels at different speeds (the
+   front swivel wheels just follow). SPIN_ON_SPOT says when the two wheels
+   may run in opposite directions (= turning on the spot). Arcade modes only.
+     SPIN_ONLY_WHEN_STOPPED : only with the speed stick released. While driving,
+                              the inside wheel slows down, at most to 0.
+                              Smooth turns; recommended.
+     SPIN_NEVER             : never. With the speed stick released, steering
+                              does nothing.
+     SPIN_ANY_TIME          : a hard turn at low speed may run the inside wheel
+                              backwards (it first stops and waits
+                              MOTOR_REVERSE_DELAY_MS on the receiver: jerky). */
+#define SPIN_NEVER              0
+#define SPIN_ONLY_WHEN_STOPPED  1
+#define SPIN_ANY_TIME           2
+
+#define SPIN_ON_SPOT            SPIN_ONLY_WHEN_STOPPED
+
+/* Steering while reversing (arcade modes only):
+     1 = like a car: stick right swings the BACK of the trolley to the right
+     0 = like a robot: stick right always turns the trolley clockwise
+         (seen from above), forward or backward */
+#define REVERSE_STEERING_LIKE_CAR  1
 
 /* Speed limit of the two gears, percent (10..100). Joystick 2 button
    switches gear. The trolley starts in low gear unless START_IN_HIGH_GEAR 1. */
@@ -87,6 +110,12 @@
 #endif
 #if (STEERING_PERCENT < 10) || (STEERING_PERCENT > 100)
 #error "app_config.h: STEERING_PERCENT must be 10..100"
+#endif
+#if (SPIN_ON_SPOT != SPIN_NEVER) && (SPIN_ON_SPOT != SPIN_ONLY_WHEN_STOPPED) && (SPIN_ON_SPOT != SPIN_ANY_TIME)
+#error "app_config.h: SPIN_ON_SPOT must be SPIN_NEVER, SPIN_ONLY_WHEN_STOPPED or SPIN_ANY_TIME"
+#endif
+#if (REVERSE_STEERING_LIKE_CAR != 0) && (REVERSE_STEERING_LIKE_CAR != 1)
+#error "app_config.h: REVERSE_STEERING_LIKE_CAR must be 0 or 1"
 #endif
 #if (GEAR_LOW_PERCENT < 10) || (GEAR_LOW_PERCENT > 100) || (GEAR_HIGH_PERCENT < 10) || (GEAR_HIGH_PERCENT > 100)
 #error "app_config.h: GEAR_LOW_PERCENT and GEAR_HIGH_PERCENT must be 10..100"

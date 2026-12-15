@@ -3,13 +3,26 @@
   * @file    remote.c
   * @brief   Joystick -> drive command conversion. See remote.h.
   *
+  *  The trolley has two driven wheels (left and right) and free swivel
+  *  wheels at the front, so it steers by giving the two wheels different
+  *  speeds ("differential drive").
+  *
   *  Arcade mixing (DRIVE_MODE_ARCADE_*):
   *     throttle = forward/back stick (-1000..+1000)
   *     steer    = left/right stick * STEERING_PERCENT
   *     left  wheel = throttle + steer
   *     right wheel = throttle - steer
-  *     (both scaled down together if one goes past 1000, so the ratio and
-  *      therefore the curve radius is kept)
+  *     When reversing with REVERSE_STEERING_LIKE_CAR 1, steer is flipped, so
+  *     "stick right" swings the back of the trolley to the right, like a car.
+  *     SPIN_ON_SPOT then decides whether a wheel may run against the throttle:
+  *       SPIN_ONLY_WHEN_STOPPED : while driving, the inside wheel only slows
+  *                                down to 0; with the speed stick released the
+  *                                wheels turn opposite ways (turn on the spot)
+  *       SPIN_NEVER             : no wheel ever runs against the throttle;
+  *                                no turning with the speed stick released
+  *       SPIN_ANY_TIME          : no limit
+  *     (both wheels are scaled down together if one goes past 1000, so the
+  *      ratio and therefore the curve radius is kept)
   *  Tank mode: left stick Y = left wheel, right stick Y = right wheel.
   *  Then the gear limit (GEAR_LOW_PERCENT / GEAR_HIGH_PERCENT) is applied.
   *  Each wheel value is sent as speed (0..1000) + direction (FWD/REV/STOP).
@@ -64,9 +77,40 @@ static Mix mix(const JoystickState *js)
   steer = (steer * STEERING_PERCENT) / 100;
 
   m.velocity = throttle;
-  m.turn     = steer;
-  m.left     = throttle + steer;
-  m.right    = throttle - steer;
+  m.turn     = steer;          /* what the driver asked for (stick right = +) */
+
+#if (REVERSE_STEERING_LIKE_CAR != 0)
+  if (throttle < 0)
+  {
+    steer = -steer;            /* reversing: back of the trolley follows the stick */
+  }
+#endif
+
+  m.left  = throttle + steer;
+  m.right = throttle - steer;
+
+#if (SPIN_ON_SPOT != SPIN_ANY_TIME)
+  if (throttle > 0)
+  {
+    /* driving forward: the inside wheel may slow to 0, never go backwards */
+    if (m.left  < 0) m.left  = 0;
+    if (m.right < 0) m.right = 0;
+  }
+  else if (throttle < 0)
+  {
+    /* driving backward: the inside wheel may slow to 0, never go forwards */
+    if (m.left  > 0) m.left  = 0;
+    if (m.right > 0) m.right = 0;
+  }
+#if (SPIN_ON_SPOT == SPIN_NEVER)
+  else
+  {
+    /* speed stick released: no turning on the spot */
+    m.left  = 0;
+    m.right = 0;
+  }
+#endif
+#endif
 
   int32_t biggest = abs32(m.left) > abs32(m.right) ? abs32(m.left) : abs32(m.right);
   if (biggest > TROLLEY_SPEED_MAX)

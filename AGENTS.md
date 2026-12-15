@@ -96,6 +96,11 @@ Two boards, so two STM32CubeIDE projects in `Trolley/`, plus shared code:
 - Motor EL / Z/F / Signal are plain GPIO. The Signal EXTI handlers are defined in
   `Trolley_Receiver/Core/Src/motor.c`, with names derived from the pin numbers. Do not
   also enable those EXTI lines in the `.ioc`.
+- Drive layout: two motor wheels (left = driver 1, right = driver 2 by default) and free
+  swivel wheels at the front, so steering is differential (wheel speed difference). The
+  joystick → wheel mixing is in `Trolley_Transmitter/Core/Src/remote.c`; its options
+  (`DRIVE_MODE`, `STEERING_PERCENT`, `SPIN_ON_SPOT`, `REVERSE_STEERING_LIKE_CAR`) are in the
+  transmitter's `app_config.h`.
 - Anything both boards must agree on (radio settings, packet format) lives in `Common/`
   only.
 - `Trolley/README.md` holds the pin tables for both boards. Keep them in sync with the
