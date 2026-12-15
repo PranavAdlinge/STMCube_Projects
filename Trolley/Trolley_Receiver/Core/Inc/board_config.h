@@ -122,6 +122,12 @@ extern "C" {
  * ============================================================================
  *  TIM1, 10 kHz (84 MHz / 8400), duty 0..100 % = speed 0..100 %.
  *  The JYQD accepts PWM of 1..20 kHz, 2.5..5 V amplitude on VR.
+ *
+ *  If the motors never reach full speed (the driver may read VR as 0..5 V,
+ *  and this board outputs 3.3 V): in Trolley_Receiver.ioc set PA8 and PA9
+ *  "GPIO mode" to "Alternate Function Open Drain", Generate Code, and add a
+ *  1 kOhm resistor from each VR wire to the driver's 5 V. The duty cycle
+ *  stays the same; the high level becomes 5 V. (PA8 / PA9 tolerate 5 V.)
  */
 #define MOTOR_PWM_TIMER         htim1
 #define MOTOR1_PWM_CHANNEL      TIM_CHANNEL_2   /* PA9 -> driver 1 VR, set in Trolley_Receiver.ioc */
