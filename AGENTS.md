@@ -5,12 +5,14 @@ changing or adding code.
 
 ## What this repo is
 
-STM32CubeIDE projects for the team. Each top-level folder is one project.
+STM32CubeIDE projects for the team. Each top-level folder is one project, except `Trolley/`,
+which holds two projects (one per board) plus a shared `Common/` folder.
 
 | Folder       | Status       | Target board                  | Board settings file                |
 |--------------|--------------|-------------------------------|------------------------------------|
 | `LED_Blink/` | working      | STM32F401CCU6 Black Pill      | `LED_Blink/Core/Inc/board_config.h` |
-| `Trolley/`   | not started  | STM32F401CCU6 Black Pill      | `Trolley/Core/Inc/board_config.h` (to be created, same pattern) |
+| `Trolley/Trolley_Transmitter/` | code complete, hardware test pending | STM32F401CCU6 Black Pill (remote) | `Trolley/Trolley_Transmitter/Core/Inc/board_config.h` |
+| `Trolley/Trolley_Receiver/`    | code complete, hardware test pending | STM32F401CCU6 Black Pill (trolley) | `Trolley/Trolley_Receiver/Core/Inc/board_config.h` |
 
 ## Boards the team has
 
@@ -55,7 +57,7 @@ To move the LED: edit the two lines `LED_PORT_LETTER` / `LED_PIN_NUMBER` (and
    the `.ioc`, because CubeMX generates their alternate-function setup in `*_hal_msp.c`.
    For these, `board_config.h` still lists them as **documentation and handle names**
    (e.g. `#define MOTOR_PWM_TIMER htim3`, `#define MOTOR_PWM_LEFT_CHANNEL TIM_CHANNEL_1`
-   with a comment `/* PA6, set in Trolley.ioc */`), and the README says to change those
+   with a comment `/* PA9, set in Trolley_Receiver.ioc */`), and the README says to change those
    pins in the `.ioc` and regenerate.
 4. Every setting in `board_config.h` has a comment saying what it is, the allowed values and
    an example. Add `#error` checks for values that would break the build silently.
@@ -74,16 +76,32 @@ new STM32CubeIDE project for that MCU, set the crystal and SWD in CubeMX, genera
 `board_config.h`, the `board_*.c/.h` modules and the `USER CODE` sections of `main.c`. The
 steps are written out in `LED_Blink/README.md` → "Using a different board".
 
-## Trolley project (when it is started)
+## Trolley project
 
-- Target: **STM32F401CCU6 Black Pill**, same clock (25 MHz HSE → 84 MHz) and SWD setup as
-  LED_Blink. Start from `LED_Blink/LED_Blink.ioc` (copy it as `Trolley/Trolley.ioc`).
-- Copy `board_config.h` and `board_led.c/.h` from LED_Blink and extend `board_config.h` with
-  every trolley pin (motors, sensors, switches, LEDs) following the rules above.
-- `Trolley/README.md` must contain a pin table that matches `board_config.h` and says
-  which pins are changed in `board_config.h` and which in `Trolley.ioc`.
-- Same repo rules as below: committed `Drivers/`, no absolute paths, folder name ==
-  project name == `.ioc` name.
+Two boards, so two STM32CubeIDE projects in `Trolley/`, plus shared code:
+
+| Folder | What | Peripherals in its `.ioc` |
+|--------|------|---------------------------|
+| `Trolley/Trolley_Transmitter/` | joystick remote | ADC1 IN0/1/3/4 (PA0, PA1, PA3, PA4), USART1 (PA9/PA10) |
+| `Trolley/Trolley_Receiver/` | motor board | TIM1 CH1/CH2 PWM (PA8, PA9), USART2 (PA2/PA3) |
+| `Trolley/Common/` | nRF24 driver, packet protocol, radio settings, console, LED | linked into both projects as the `Common` folder (`PARENT-1-PROJECT_LOC/Common` in `.project`, include `../../Common/Inc`) |
+
+- Same clock (25 MHz HSE → 84 MHz) and SWD setup as LED_Blink; both `.ioc` files were
+  derived from `LED_Blink.ioc`.
+- The task program is chosen with `TROLLEY_TASK` in each project's `Core/Inc/app_config.h`.
+  Each `Core/Src/taskN_*.c` file is wrapped in `#if (TROLLEY_TASK == N)` and implements
+  `Task_Init()` / `Task_Loop()` (see `Common/Inc/trolley_task.h`). `main.c` only calls those.
+- The nRF24 is on PB5–PB9, which is not a hardware SPI pin set, so `Common/Src/nrf24.c` uses
+  software SPI on plain GPIO. The pins are plain GPIO in `board_config.h`, not in the `.ioc`.
+- Motor EL / Z/F / Signal are plain GPIO. The Signal EXTI handlers are defined in
+  `Trolley_Receiver/Core/Src/motor.c`, with names derived from the pin numbers. Do not
+  also enable those EXTI lines in the `.ioc`.
+- Anything both boards must agree on (radio settings, packet format) lives in `Common/`
+  only.
+- `Trolley/README.md` holds the pin tables for both boards. Keep them in sync with the
+  `board_config.h` files.
+- Compile-check: `Trolley/tools/compile_check.sh` builds every task of both boards with the
+  `.cproject` flags (see "Repo rules" below).
 
 ## Repo rules
 
@@ -101,4 +119,5 @@ steps are written out in `LED_Blink/README.md` → "Using a different board".
   changes cannot be built in the IDE there; compile-check with `arm-none-eabi-gcc` using the
   same flags as `.cproject` (sources under `Core/` and `Drivers/`, defines `USE_HAL_DRIVER`,
   `STM32F401xC`, `-mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb`, linker script
-  `STM32F401CCUX_FLASH.ld`), and have a teammate confirm on hardware.
+  `STM32F401CCUX_FLASH.ld`), and have a teammate confirm on hardware. For the trolley,
+  `Trolley/tools/compile_check.sh` does exactly this for every task program.
