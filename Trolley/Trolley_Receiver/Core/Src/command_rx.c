@@ -41,20 +41,12 @@ bool CommandRx_Init(void)
   return s_radio_ok;
 }
 
-static void handle(const uint8_t *buf, bool strong, uint32_t now, bool *got)
+static void handle(const uint8_t *buf, uint32_t now, bool *got)
 {
-  TrolleyPacketType type;
   TrolleyDrive d;
-  TrolleyDecodeResult r = Trolley_Decode(buf, &type, NULL, &d);
-
-  if (r != TROLLEY_DECODE_OK)
+  if (Trolley_Decode(buf, &d) != TROLLEY_DECODE_OK)
   {
     s_stats.bad++;
-    return;
-  }
-  if (type != TROLLEY_PKT_DRIVE)
-  {
-    s_stats.wrong_type++;
     return;
   }
 
@@ -73,7 +65,6 @@ static void handle(const uint8_t *buf, bool strong, uint32_t now, bool *got)
   s_have_cmd      = true;
   s_last_valid_ms = now;
   s_stats.received++;
-  if (strong) s_stats.strong++;
   *got = true;
 }
 
@@ -113,9 +104,8 @@ bool CommandRx_Poll(void)
   while (NRF24_Available() && (guard++ < 8u))
   {
     uint8_t buf[TROLLEY_PKT_SIZE];
-    bool strong = NRF24_StrongSignal();
     NRF24_Read(buf);
-    handle(buf, strong, now, &got);
+    handle(buf, now, &got);
   }
   return got;
 }
@@ -148,5 +138,5 @@ uint32_t CommandRx_RadioRestarts(void)
 void CommandRx_TakeStats(CommandRxStats *out)
 {
   *out = s_stats;
-  s_stats.received = s_stats.lost = s_stats.bad = s_stats.wrong_type = s_stats.strong = 0u;
+  s_stats.received = s_stats.lost = s_stats.bad = 0u;
 }

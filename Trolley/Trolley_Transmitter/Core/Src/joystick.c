@@ -1,14 +1,13 @@
 /**
   ******************************************************************************
   * @file    joystick.c
-  * @brief   Two analog joysticks. See joystick.h.
+  * @brief   The driving joystick and the two buttons. See joystick.h.
   *
-  *  How the 4 axes are read with ONE ADC conversion slot:
+  *  How the axes are read with ONE ADC conversion slot:
   *  ADC1 is set up by CubeMX (MX_ADC1_Init) with 1 conversion, scan mode off,
   *  software start. Before each reading, adc_convert() points that one slot
-  *  at the axis it needs (PA0, PA1, PA3 or PA4), converts once and reads the
-  *  result. So the .ioc needs only 1 conversion, even with 4 joystick pins.
-  *  Do NOT change ADC1 to 4 conversions / scan mode in CubeMX: this code
+  *  at the axis it needs (PA0 or PA1), converts once and reads the result.
+  *  Do NOT change ADC1 to several conversions / scan mode in CubeMX: this code
   *  would then read wrong values. Joystick_Init() checks this at start-up.
   *  The button pins are plain GPIO (board_config.h), set up here.
   ******************************************************************************
@@ -37,8 +36,6 @@ static AxisCal s_cal[JOY_AXIS_COUNT] =
 {
   { JOY1_X_ADC_CHANNEL, JOY1_X_MIN, JOY1_X_CENTRE, JOY1_X_MAX, (JOY1_X_INVERT != 0) },
   { JOY1_Y_ADC_CHANNEL, JOY1_Y_MIN, JOY1_Y_CENTRE, JOY1_Y_MAX, (JOY1_Y_INVERT != 0) },
-  { JOY2_X_ADC_CHANNEL, JOY2_X_MIN, JOY2_X_CENTRE, JOY2_X_MAX, (JOY2_X_INVERT != 0) },
-  { JOY2_Y_ADC_CHANNEL, JOY2_Y_MIN, JOY2_Y_CENTRE, JOY2_Y_MAX, (JOY2_Y_INVERT != 0) },
 };
 
 static bool s_centre_measured = false;
@@ -50,7 +47,8 @@ typedef struct
   uint32_t changed_at;
 } Debounce;
 
-static Debounce s_btn[2];
+static Debounce s_arm_btn;
+static Debounce s_gear_btn;
 
 /* ------------------------------------------------------------------------ */
 static bool button_raw(GPIO_TypeDef *port, uint16_t pin)
@@ -100,18 +98,8 @@ static uint16_t adc_convert(uint32_t channel)
   return value;
 }
 
-/* ------------------------------------------------------------------------ */
-uint16_t Joystick_ReadRaw(JoyAxis axis)
-{
-  uint32_t sum = 0u;
-  for (uint32_t i = 0; i < OVERSAMPLE; i++)
-  {
-    sum += adc_convert(s_cal[axis].channel);
-  }
-  return (uint16_t)(sum / OVERSAMPLE);
-}
-
-int16_t Joystick_Normalize(JoyAxis axis, uint16_t raw)
+/* Raw -> -1000..+1000: 0 inside the dead-zone, then linear up to MIN / MAX. */
+static int16_t normalize(JoyAxis axis, uint16_t raw)
 {
   const AxisCal *c = &s_cal[axis];
   int32_t d    = (int32_t)raw - c->centre;
@@ -149,17 +137,33 @@ int16_t Joystick_Normalize(JoyAxis axis, uint16_t raw)
   return (int16_t)out;
 }
 
+/* ------------------------------------------------------------------------ */
+uint16_t Joystick_ReadRaw(JoyAxis axis)
+{
+  uint32_t sum = 0u;
+  for (uint32_t i = 0; i < OVERSAMPLE; i++)
+  {
+    sum += adc_convert(s_cal[axis].channel);
+  }
+  return (uint16_t)(sum / OVERSAMPLE);
+}
+
 void Joystick_Read(JoystickState *state)
 {
   uint32_t now = HAL_GetTick();
 
   for (int a = 0; a < (int)JOY_AXIS_COUNT; a++)
   {
-    state->raw[a]  = Joystick_ReadRaw((JoyAxis)a);
-    state->norm[a] = Joystick_Normalize((JoyAxis)a, state->raw[a]);
+    state->raw[a] = Joystick_ReadRaw((JoyAxis)a);
+    state->pos[a] = normalize((JoyAxis)a, state->raw[a]);
   }
-  state->btn1 = debounce(&s_btn[0], button_raw(JOY1_BTN_GPIO_PORT, JOY1_BTN_GPIO_PIN), now);
-  state->btn2 = debounce(&s_btn[1], button_raw(JOY2_BTN_GPIO_PORT, JOY2_BTN_GPIO_PIN), now);
+  state->arm_button  = debounce(&s_arm_btn,  button_raw(JOY1_BTN_GPIO_PORT, JOY1_BTN_GPIO_PIN), now);
+  state->gear_button = debounce(&s_gear_btn, button_raw(JOY2_BTN_GPIO_PORT, JOY2_BTN_GPIO_PIN), now);
+}
+
+bool Joystick_IsReleased(const JoystickState *state)
+{
+  return (state->pos[JOY_X] == 0) && (state->pos[JOY_Y] == 0);
 }
 
 void Joystick_Init(void)
@@ -188,16 +192,12 @@ void Joystick_Init(void)
   HAL_GPIO_Init(JOY2_BTN_GPIO_PORT, &init);
 
   uint32_t now = HAL_GetTick();
-  for (int i = 0; i < 2; i++)
-  {
-    s_btn[i].stable     = false;
-    s_btn[i].last_raw   = false;
-    s_btn[i].changed_at = now;
-  }
+  s_arm_btn  = (Debounce){ false, false, now };
+  s_gear_btn = (Debounce){ false, false, now };
 
 #if JOY_AUTO_CENTRE_AT_BOOT
-  /* Average 16 readings per axis with the sticks released. Use the result
-     only if every axis is near its configured centre (nobody holding a stick). */
+  /* Average 16 readings per axis with the stick released. Use the result
+     only if both axes are near their configured centre (nobody holding it). */
   int32_t measured[JOY_AXIS_COUNT];
   bool ok = true;
   for (int a = 0; a < (int)JOY_AXIS_COUNT; a++)
@@ -235,10 +235,4 @@ uint16_t Joystick_GetCentre(JoyAxis axis)
 bool Joystick_CentreWasMeasured(void)
 {
   return s_centre_measured;
-}
-
-const char *Joystick_AxisName(JoyAxis axis)
-{
-  static const char *const names[JOY_AXIS_COUNT] = { "J1 X", "J1 Y", "J2 X", "J2 Y" };
-  return (axis < JOY_AXIS_COUNT) ? names[axis] : "?";
 }

@@ -29,8 +29,8 @@ void Console_Init(void);
 /* Returns the next received character, or -1 if none is waiting. Never blocks. */
 int  Console_GetChar(void);
 
-/* Prints the start-up banner: board, role, task, clock, chip ID, reset cause. */
-void Console_PrintBanner(const char *role, int task_number, const char *task_name);
+/* Prints the start-up banner: board, role, clock, chip ID, reset cause. */
+void Console_PrintBanner(const char *role);
 
 #ifdef __cplusplus
 }

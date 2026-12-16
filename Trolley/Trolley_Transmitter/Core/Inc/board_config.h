@@ -78,7 +78,10 @@ extern "C" {
 /* ============================================================================
  *  4. JOYSTICK BUTTONS   (plain GPIO inputs, internal pull-up)
  * ============================================================================
- *  Joystick 1 "B" pin -> PA2,  Joystick 2 "B" pin -> PA5.
+ *  Joystick 1 "B" pin -> PA2 : ARM / DISARM (press the driving stick down)
+ *  Joystick 2 "B" pin -> PA5 : gear LOW / HIGH. Optional: if joystick 2 is
+ *                              not fitted, leave PA5 free (the remote then
+ *                              stays in the start gear, see app_config.h).
  *  JOY_BUTTON_ACTIVE_LOW 1 = pressing the stick connects B to GND (usual).
  */
 #define JOY1_BTN_PORT_LETTER    A
@@ -90,37 +93,41 @@ extern "C" {
 /* ============================================================================
  *  5. JOYSTICK AXES   (ADC1 -> set in Trolley_Transmitter.ioc)
  * ============================================================================
+ *  ONE joystick drives the trolley: joystick 1.
  *  Joystick V -> 3V3 (NOT 5V: the ADC measures 0..3.3 V), G -> GND.
- *    Joystick 1 X -> PA0 = ADC1_IN0      Joystick 1 Y -> PA1 = ADC1_IN1
- *    Joystick 2 X -> PA3 = ADC1_IN3      Joystick 2 Y -> PA4 = ADC1_IN4
+ *    Joystick 1 X (left/right)    -> PA0 = ADC1_IN0
+ *    Joystick 1 Y (forward/back)  -> PA1 = ADC1_IN1
+ *  Joystick 2 X / Y (PA3 / PA4) are not read. They may stay connected.
+ *
+ *  Joystick turned in the case? If pushing the stick FORWARD changes X
+ *  instead of Y, swap the two channel values below (no rewiring). If a
+ *  direction has the wrong sign, use JOY1_X_INVERT / JOY1_Y_INVERT (6.).
+ *  Check both with the 'j' key on the remote's terminal.
+ *
  *  To use another analog pin: enable its ADC1_INx in the .ioc, regenerate,
  *  and change the channel here (ADC_CHANNEL_0..ADC_CHANNEL_9).
- *  In the .ioc, ADC1 stays at "Number Of Conversion = 1" with scan mode off,
- *  even with 4 joystick pins: joystick.c switches the channel before every
- *  reading (see the top of joystick.c). Do not change that.
+ *  In the .ioc, ADC1 stays at "Number Of Conversion = 1" with scan mode off:
+ *  joystick.c switches the channel before every reading (see the top of
+ *  joystick.c). Do not change that.
  *  Note: the Black Pill KEY button is also on PA0. Do not press it on the
- *  transmitter (it pulls joystick 1 X to 0 V).
+ *  remote (it pulls joystick 1 X to 0 V).
  */
 #define JOY_ADC_HANDLE          hadc1
 #define JOY1_X_ADC_CHANNEL      ADC_CHANNEL_0   /* PA0, set in Trolley_Transmitter.ioc */
 #define JOY1_Y_ADC_CHANNEL      ADC_CHANNEL_1   /* PA1, set in Trolley_Transmitter.ioc */
-#define JOY2_X_ADC_CHANNEL      ADC_CHANNEL_3   /* PA3, set in Trolley_Transmitter.ioc */
-#define JOY2_Y_ADC_CHANNEL      ADC_CHANNEL_4   /* PA4, set in Trolley_Transmitter.ioc */
-/* Text only, printed by Task 1. Keep it the same as the pins above. */
-#define JOY1_AXIS_PINS_TEXT     "X=PA0 Y=PA1"
-#define JOY2_AXIS_PINS_TEXT     "X=PA3 Y=PA4"
 
 /* ============================================================================
- *  6. JOYSTICK CALIBRATION   (fill in from Task 1)
+ *  6. JOYSTICK CALIBRATION
  * ============================================================================
- *  Raw ADC values 0..4095. Run Task 1, move each stick to its limits,
- *  press 'p' in the terminal and paste the printed block over this one.
+ *  Raw ADC values 0..4095. To calibrate: open the remote's terminal, press
+ *  'j' (joystick check), move the stick around its full circle a few times,
+ *  press 'p' and paste the printed block over this one.
  *    MIN / MAX : smallest / largest value seen at the end stops
  *    CENTRE    : value with the stick released
  *    DEADZONE  : raw counts around CENTRE treated as "stick released"
  *                (stops the trolley creeping when nobody touches the stick)
  *  INVERT: 1 flips an axis, so that pushing the stick FORWARD / RIGHT gives a
- *  positive value (check in Task 1: "norm" must be + for forward / right).
+ *  positive value (check with 'j': X must be + for right, Y + for forward).
  */
 #define JOY1_X_MIN              0
 #define JOY1_X_CENTRE           2048
@@ -128,18 +135,10 @@ extern "C" {
 #define JOY1_Y_MIN              0
 #define JOY1_Y_CENTRE           2048
 #define JOY1_Y_MAX              4095
-#define JOY2_X_MIN              0
-#define JOY2_X_CENTRE           2048
-#define JOY2_X_MAX              4095
-#define JOY2_Y_MIN              0
-#define JOY2_Y_CENTRE           2048
-#define JOY2_Y_MAX              4095
 #define JOY_DEADZONE            120
 
 #define JOY1_X_INVERT           0
 #define JOY1_Y_INVERT           0
-#define JOY2_X_INVERT           0
-#define JOY2_Y_INVERT           0
 
 /* Measure the centre again at every power-up (sticks must be released while
    the transmitter starts). 1 = yes (recommended), 0 = use the CENTRE values
@@ -209,14 +208,14 @@ extern "C" {
 #error "board_config.h: NRF_SPI_HALF_PERIOD_NS must be 100..5000"
 #endif
 #if !((JOY1_X_MIN < JOY1_X_CENTRE) && (JOY1_X_CENTRE < JOY1_X_MAX) && \
-      (JOY1_Y_MIN < JOY1_Y_CENTRE) && (JOY1_Y_CENTRE < JOY1_Y_MAX) && \
-      (JOY2_X_MIN < JOY2_X_CENTRE) && (JOY2_X_CENTRE < JOY2_X_MAX) && \
-      (JOY2_Y_MIN < JOY2_Y_CENTRE) && (JOY2_Y_CENTRE < JOY2_Y_MAX))
-#error "board_config.h: joystick calibration needs MIN < CENTRE < MAX on every axis"
+      (JOY1_Y_MIN < JOY1_Y_CENTRE) && (JOY1_Y_CENTRE < JOY1_Y_MAX))
+#error "board_config.h: joystick calibration needs MIN < CENTRE < MAX on both axes"
 #endif
-#if (JOY1_X_MIN < 0) || (JOY1_X_MAX > 4095) || (JOY1_Y_MIN < 0) || (JOY1_Y_MAX > 4095) || \
-    (JOY2_X_MIN < 0) || (JOY2_X_MAX > 4095) || (JOY2_Y_MIN < 0) || (JOY2_Y_MAX > 4095)
+#if (JOY1_X_MIN < 0) || (JOY1_X_MAX > 4095) || (JOY1_Y_MIN < 0) || (JOY1_Y_MAX > 4095)
 #error "board_config.h: joystick MIN / MAX must be within 0..4095"
+#endif
+#if ((JOY1_X_INVERT != 0) && (JOY1_X_INVERT != 1)) || ((JOY1_Y_INVERT != 0) && (JOY1_Y_INVERT != 1))
+#error "board_config.h: JOY1_X_INVERT / JOY1_Y_INVERT must be 0 or 1"
 #endif
 #if (JOY_DEADZONE < 0) || (JOY_DEADZONE > 1000)
 #error "board_config.h: JOY_DEADZONE must be 0..1000 raw counts"

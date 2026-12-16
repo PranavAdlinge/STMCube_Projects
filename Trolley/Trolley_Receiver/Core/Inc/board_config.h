@@ -38,7 +38,7 @@ extern "C" {
  *  2. STATUS LED and KEY BUTTON   (plain GPIO)
  * ============================================================================
  *  On-board LED = PC13 (lights when LOW). On-board KEY button = PA0 (pressed =
- *  LOW). KEY is used as a local STOP button in Task 3 and Task 5.
+ *  LOW). KEY is the LOCAL STOP button of the trolley (press again to release).
  */
 #define LED_PORT_LETTER         C
 #define LED_PIN_NUMBER          13
@@ -148,7 +148,7 @@ extern "C" {
 #define MOTOR_PWM_TIMER         htim1
 #define MOTOR1_PWM_CHANNEL      TIM_CHANNEL_2   /* PA9 -> driver 1 VR, set in Trolley_Receiver.ioc */
 #define MOTOR2_PWM_CHANNEL      TIM_CHANNEL_1   /* PA8 -> driver 2 VR, set in Trolley_Receiver.ioc */
-/* Text only, printed by Task 3. Keep it the same as the pins in the .ioc. */
+/* Text only, printed at start-up. Keep it the same as the pins in the .ioc. */
 #define MOTOR1_VR_PIN_TEXT      "PA9 (TIM1 CH2)"
 #define MOTOR2_VR_PIN_TEXT      "PA8 (TIM1 CH1)"
 /* 1 if a transistor / level shifter between the board and VR inverts the signal. */
@@ -166,8 +166,9 @@ extern "C" {
    inverted. Our motors are wired with blue and yellow swapped on both
    connectors (see section 4), which turns both motors the other way, so
    driver 1 is inverted here instead of driver 2.
-   Check in Task 3: "f" must roll the trolley FORWARD with each motor; if a
-   wheel turns the wrong way, change its value (0 <-> 1). Allowed: 0 or 1.
+   Check with the wheels lifted: stick forward must turn each wheel the way
+   that rolls the trolley FORWARD; if a wheel turns the wrong way, change its
+   value (0 <-> 1). Allowed: 0 or 1.
  */
 #define MOTOR1_DIR_INVERT       1
 #define MOTOR2_DIR_INVERT       0
@@ -175,8 +176,8 @@ extern "C" {
 /* Speed pulses per wheel revolution on the Signal output, used to show RPM.
    JYQD: 3 pulses per pole pair per revolution. Our motors (Robokits
    RKI-9013, 10 inch, 36 V, 350 W hub motor) have 25 pole pairs -> 75.
-   Check: turn the wheel one full turn by hand in Task 3 and read the pulse
-   count; if it is different, put the counted number here. */
+   Check: press 'v' in the terminal, turn the wheel one full turn by hand
+   and read the pulse count; if it is different, put the counted number here. */
 #define MOTOR_SIGNAL_PULSES_PER_REV  75
 
 /* Wheel diameter with the tyre, in mm, used to show km/h.

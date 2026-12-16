@@ -4,9 +4,7 @@
   * @file           : main.c
   * @brief          : Trolley Transmitter firmware, STM32F401CCU6 "Black Pill".
   ******************************************************************************
-  * - Which task program runs : TROLLEY_TASK in Trolley/Common/Inc/select_task.h
-  *                             (ONE number for both boards)
-  *                             (task code: Core/Src/taskN_*.c)
+  * - The program            : Core/Src/remote_app.c (the remote)
   * - Pins / wiring           : Core/Inc/board_config.h ONLY
   * - Radio settings          : Trolley/Common/Inc/radio_config.h (both boards)
   * - System clock : 25 MHz HSE crystal -> PLL -> 84 MHz (set in Trolley_Transmitter.ioc)
@@ -23,8 +21,7 @@
 /* USER CODE BEGIN Includes */
 #include "board_config.h"
 #include "board_led.h"
-#include "select_task.h"
-#include "trolley_task.h"
+#include "app.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -98,14 +95,14 @@ int main(void)
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
   Board_LED_Init();   /* pin chosen in board_config.h */
-  Task_Init();        /* the task program chosen in select_task.h */
+  App_Init();
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    Task_Loop();
+    App_Loop();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

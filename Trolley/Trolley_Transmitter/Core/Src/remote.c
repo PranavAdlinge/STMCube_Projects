@@ -1,49 +1,43 @@
 /**
   ******************************************************************************
   * @file    remote.c
-  * @brief   Joystick -> drive command conversion. See remote.h.
+  * @brief   One joystick -> drive command. See remote.h.
   *
   *  The trolley has two driven wheels (left and right) and free swivel
   *  wheels at the front, so it steers by giving the two wheels different
   *  speeds ("differential drive").
   *
-  *  Arcade mixing (DRIVE_MODE_ARCADE_*):
-  *     throttle = forward/back stick (-1000..+1000)
-  *     steer    = left/right stick * STEERING_PERCENT
+  *  One-joystick mixing (Remote_MixStick):
+  *     throttle = stick forward/back  (Y, -1000..+1000)
+  *     steer    = stick left/right    (X) * STEERING_PERCENT
   *     left  wheel = throttle + steer
   *     right wheel = throttle - steer
-  *     When reversing with REVERSE_STEERING_LIKE_CAR 1, steer is flipped, so
-  *     "stick right" swings the back of the trolley to the right, like a car.
-  *     SPIN_ON_SPOT then decides whether a wheel may run against the throttle:
-  *       SPIN_ONLY_WHEN_STOPPED : while driving, the inside wheel only slows
-  *                                down to 0; with the speed stick released the
-  *                                wheels turn opposite ways (turn on the spot)
-  *       SPIN_NEVER             : no wheel ever runs against the throttle;
-  *                                no turning with the speed stick released
-  *       SPIN_ANY_TIME          : no limit
-  *     (both wheels are scaled down together if one goes past 1000, so the
-  *      ratio and therefore the curve radius is kept)
-  *  Tank mode: left stick Y = left wheel, right stick Y = right wheel.
-  *  Then the gear limit (GEAR_LOW_PERCENT / GEAR_HIGH_PERCENT) is applied.
-  *  Each wheel value is sent as speed (0..1000) + direction (FWD/REV/STOP).
+  *  then:
+  *   - reversing with REVERSE_STEERING_LIKE_CAR 1: steer is flipped, so
+  *     "back + right" swings the back of the trolley to the right, like a car;
+  *   - SPIN_ON_SPOT decides whether a wheel may run against the throttle
+  *     (SPIN_ONLY_WHEN_STOPPED: while driving, the inside wheel only slows
+  *     down to 0; with the stick fully left / right the wheels turn opposite
+  *     ways = turning on the spot);
+  *   - if one wheel goes past 1000, both are scaled down together, so the
+  *     curve stays the same.
+  *  Finally the gear limit (GEAR_LOW_PERCENT / GEAR_HIGH_PERCENT) is applied
+  *  and each wheel is sent as speed (0..1000) + direction (FWD / REV / STOP).
+  *
+  *  Example, LOW gear (40 %), STEERING_PERCENT 60, stick pushed fully:
+  *     forward      ->  L +400  R +400       right ->  L +240  R -240
+  *     forward+right->  L +400  R +100       back  ->  L -400  R -400
   ******************************************************************************
   */
 #include "remote.h"
 #include "app_config.h"
 
 static bool     s_armed;
+static bool     s_arming_allowed;
 static bool     s_high_gear;
-static bool     s_prev_btn1;
-static bool     s_prev_btn2;
+static bool     s_prev_arm_button;
+static bool     s_prev_gear_button;
 static uint16_t s_seq;
-
-typedef struct
-{
-  int32_t velocity;   /* -1000..+1000 */
-  int32_t turn;       /* -1000..+1000 */
-  int32_t left;       /* -1000..+1000 */
-  int32_t right;      /* -1000..+1000 */
-} Mix;
 
 static int32_t clamp1000(int32_t v)
 {
@@ -57,84 +51,70 @@ static int32_t abs32(int32_t v)
   return (v < 0) ? -v : v;
 }
 
-/* Joystick -> wheel demands, before the gear limit. */
-static Mix mix(const JoystickState *js)
+static int32_t steering(int32_t x)
 {
-  Mix m;
+  return (x * STEERING_PERCENT) / 100;
+}
 
-#if (DRIVE_MODE == DRIVE_MODE_TANK)
-  m.left     = js->norm[JOY_AXIS_1Y];
-  m.right    = js->norm[JOY_AXIS_2Y];
-  m.velocity = (m.left + m.right) / 2;
-  m.turn     = (m.left - m.right) / 2;
-#else
-  int32_t throttle = js->norm[JOY_AXIS_1Y];
-#if (DRIVE_MODE == DRIVE_MODE_ARCADE_ONE_STICK)
-  int32_t steer = js->norm[JOY_AXIS_1X];
-#else
-  int32_t steer = js->norm[JOY_AXIS_2X];
-#endif
-  steer = (steer * STEERING_PERCENT) / 100;
-
-  m.velocity = throttle;
-  m.turn     = steer;          /* what the driver asked for (stick right = +) */
+/* ------------------------------------------------------------------------ */
+void Remote_MixStick(int32_t x, int32_t y, int32_t *left_out, int32_t *right_out)
+{
+  int32_t throttle = y;
+  int32_t steer    = steering(x);
 
 #if (REVERSE_STEERING_LIKE_CAR != 0)
   if (throttle < 0)
   {
-    steer = -steer;            /* reversing: back of the trolley follows the stick */
+    steer = -steer;            /* reversing: the back of the trolley follows the stick */
   }
 #endif
 
-  m.left  = throttle + steer;
-  m.right = throttle - steer;
+  int32_t left  = throttle + steer;
+  int32_t right = throttle - steer;
 
 #if (SPIN_ON_SPOT != SPIN_ANY_TIME)
   if (throttle > 0)
   {
     /* driving forward: the inside wheel may slow to 0, never go backwards */
-    if (m.left  < 0) m.left  = 0;
-    if (m.right < 0) m.right = 0;
+    if (left  < 0) left  = 0;
+    if (right < 0) right = 0;
   }
   else if (throttle < 0)
   {
     /* driving backward: the inside wheel may slow to 0, never go forwards */
-    if (m.left  > 0) m.left  = 0;
-    if (m.right > 0) m.right = 0;
+    if (left  > 0) left  = 0;
+    if (right > 0) right = 0;
   }
 #if (SPIN_ON_SPOT == SPIN_NEVER)
   else
   {
-    /* speed stick released: no turning on the spot */
-    m.left  = 0;
-    m.right = 0;
+    /* stick only left / right: no turning on the spot */
+    left  = 0;
+    right = 0;
   }
 #endif
 #endif
 
-  int32_t biggest = abs32(m.left) > abs32(m.right) ? abs32(m.left) : abs32(m.right);
+  /* keep both wheels within +-1000 without changing their ratio */
+  int32_t biggest = (abs32(left) > abs32(right)) ? abs32(left) : abs32(right);
   if (biggest > TROLLEY_SPEED_MAX)
   {
-    m.left  = (m.left  * TROLLEY_SPEED_MAX) / biggest;
-    m.right = (m.right * TROLLEY_SPEED_MAX) / biggest;
+    left  = (left  * TROLLEY_SPEED_MAX) / biggest;
+    right = (right * TROLLEY_SPEED_MAX) / biggest;
   }
-#endif
-  return m;
-}
 
-static bool sticks_centred(const JoystickState *js)
-{
-  Mix m = mix(js);
-  return (m.left == 0) && (m.right == 0) && (m.velocity == 0) && (m.turn == 0);
+  *left_out  = left;
+  *right_out = right;
 }
 
 void Remote_Init(void)
 {
-  s_armed     = false;
-  s_high_gear = (START_IN_HIGH_GEAR != 0);
-  s_prev_btn1 = false;
-  s_prev_btn2 = false;
-  s_seq       = 0u;
+  s_armed            = false;
+  s_arming_allowed   = true;
+  s_high_gear        = (START_IN_HIGH_GEAR != 0);
+  s_prev_arm_button  = false;
+  s_prev_gear_button = false;
+  s_seq              = 0u;
 }
 
 RemoteEvent Remote_HandleButtons(const JoystickState *js)
@@ -142,58 +122,68 @@ RemoteEvent Remote_HandleButtons(const JoystickState *js)
   RemoteEvent ev = REMOTE_EVENT_NONE;
 
   /* act on the press (released -> pressed), not while held */
-  if (js->btn1 && !s_prev_btn1)
+  bool arm_pressed  = js->arm_button  && !s_prev_arm_button;
+  bool gear_pressed = js->gear_button && !s_prev_gear_button;
+  s_prev_arm_button  = js->arm_button;
+  s_prev_gear_button = js->gear_button;
+
+  if (arm_pressed)
   {
-    if (s_armed)
+    if (!s_armed && !s_arming_allowed)
     {
-      s_armed = false;
-      ev = REMOTE_EVENT_DISARMED;
+      ev = REMOTE_EVENT_ARM_BLOCKED;
     }
-    else if (sticks_centred(js))
+    else if (!Joystick_IsReleased(js))
     {
-      s_armed = true;
-      ev = REMOTE_EVENT_ARMED;
+      /* pressing the stick down while steering is most likely an accident */
+      ev = s_armed ? REMOTE_EVENT_BUTTON_IGNORED : REMOTE_EVENT_ARM_REFUSED;
     }
     else
     {
-      ev = REMOTE_EVENT_ARM_REFUSED;
+      s_armed = !s_armed;
+      ev = s_armed ? REMOTE_EVENT_ARMED : REMOTE_EVENT_DISARMED;
     }
   }
-  else if (js->btn2 && !s_prev_btn2)
+  else if (gear_pressed)
   {
     s_high_gear = !s_high_gear;
     ev = s_high_gear ? REMOTE_EVENT_GEAR_HIGH : REMOTE_EVENT_GEAR_LOW;
   }
-
-  s_prev_btn1 = js->btn1;
-  s_prev_btn2 = js->btn2;
   return ev;
 }
 
 void Remote_MakeCommand(const JoystickState *js, TrolleyDrive *cmd)
 {
-  Mix m = mix(js);
-  int32_t gear = s_high_gear ? GEAR_HIGH_PERCENT : GEAR_LOW_PERCENT;
+  int32_t x = js->pos[JOY_X];
+  int32_t y = js->pos[JOY_Y];
+  int32_t left, right;
+  Remote_MixStick(x, y, &left, &right);
 
-  int32_t left  = clamp1000((m.left  * gear) / 100);
-  int32_t right = clamp1000((m.right * gear) / 100);
+  int32_t gear = s_high_gear ? GEAR_HIGH_PERCENT : GEAR_LOW_PERCENT;
+  left  = clamp1000((left  * gear) / 100);
+  right = clamp1000((right * gear) / 100);
 
   cmd->seq      = s_seq++;
-  cmd->velocity = (int16_t)clamp1000((m.velocity * gear) / 100);
-  cmd->turn     = (int16_t)clamp1000((m.turn * gear) / 100);
+  cmd->velocity = (int16_t)clamp1000((y * gear) / 100);
+  cmd->turn     = (int16_t)clamp1000((steering(x) * gear) / 100);
   Trolley_VelocityToSpeedDir((int16_t)left,  &cmd->left_speed,  &cmd->left_dir);
   Trolley_VelocityToSpeedDir((int16_t)right, &cmd->right_speed, &cmd->right_dir);
 
   cmd->flags = 0u;
-  if (s_armed)     cmd->flags |= TROLLEY_FLAG_ARMED;
-  if (js->btn1)    cmd->flags |= TROLLEY_FLAG_BTN1;
-  if (js->btn2)    cmd->flags |= TROLLEY_FLAG_BTN2;
-  if (s_high_gear) cmd->flags |= TROLLEY_FLAG_GEAR_HIGH;
+  if (s_armed)         cmd->flags |= TROLLEY_FLAG_ARMED;
+  if (js->arm_button)  cmd->flags |= TROLLEY_FLAG_BTN1;
+  if (js->gear_button) cmd->flags |= TROLLEY_FLAG_BTN2;
+  if (s_high_gear)     cmd->flags |= TROLLEY_FLAG_GEAR_HIGH;
 }
 
 void Remote_Disarm(void)
 {
   s_armed = false;
+}
+
+void Remote_AllowArming(bool allowed)
+{
+  s_arming_allowed = allowed;
 }
 
 bool Remote_IsArmed(void)
@@ -210,24 +200,15 @@ const char *Remote_EventText(RemoteEvent ev)
 {
   switch (ev)
   {
-    case REMOTE_EVENT_ARMED:       return "ARMED - the trolley will follow the sticks";
-    case REMOTE_EVENT_DISARMED:    return "DISARMED - motors off";
-    case REMOTE_EVENT_ARM_REFUSED: return "NOT armed: release both sticks first, then press joystick 1 button";
-    case REMOTE_EVENT_GEAR_LOW:    return "LOW gear";
-    case REMOTE_EVENT_GEAR_HIGH:   return "HIGH gear";
+    case REMOTE_EVENT_ARMED:          return "ARMED - the trolley follows the joystick";
+    case REMOTE_EVENT_DISARMED:       return "DISARMED - motors off";
+    case REMOTE_EVENT_ARM_REFUSED:    return "NOT armed: let go of the stick first, then press it down";
+    case REMOTE_EVENT_BUTTON_IGNORED: return "button ignored while the stick is pushed (let go of the stick to stop, then press to disarm)";
+    case REMOTE_EVENT_ARM_BLOCKED:    return "NOT armed: joystick check is on (press j to leave it)";
+    case REMOTE_EVENT_GEAR_LOW:       return "LOW gear";
+    case REMOTE_EVENT_GEAR_HIGH:      return "HIGH gear";
     case REMOTE_EVENT_DISARMED_NO_LINK:
-      return "link lost: DISARMED (press joystick 1 button to arm again)";
-    default:                       return "";
+      return "link lost: DISARMED (let go of the stick and press it down to arm again)";
+    default:                          return "";
   }
-}
-
-const char *Remote_DriveModeName(void)
-{
-#if (DRIVE_MODE == DRIVE_MODE_TANK)
-  return "tank (J1 Y = left wheel, J2 Y = right wheel)";
-#elif (DRIVE_MODE == DRIVE_MODE_ARCADE_ONE_STICK)
-  return "arcade, one stick (J1 Y = speed, J1 X = steering)";
-#else
-  return "arcade, two sticks (J1 Y = speed, J2 X = steering)";
-#endif
 }

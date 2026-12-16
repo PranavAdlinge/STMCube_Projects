@@ -13,8 +13,6 @@
 #error "RADIO_PAYLOAD_SIZE (radio_config.h) must equal TROLLEY_PKT_SIZE"
 #endif
 
-#define PING_PATTERN_FIRST  8u
-#define PING_PATTERN_LAST   14u
 #define CRC_INDEX           15u
 
 static void put_u16(uint8_t *p, uint16_t v)
@@ -26,19 +24,6 @@ static void put_u16(uint8_t *p, uint16_t v)
 static uint16_t get_u16(const uint8_t *p)
 {
   return (uint16_t)((uint16_t)p[0] | ((uint16_t)p[1] << 8));
-}
-
-static void put_u32(uint8_t *p, uint32_t v)
-{
-  p[0] = (uint8_t)(v & 0xFFu);
-  p[1] = (uint8_t)((v >> 8) & 0xFFu);
-  p[2] = (uint8_t)((v >> 16) & 0xFFu);
-  p[3] = (uint8_t)(v >> 24);
-}
-
-static uint32_t get_u32(const uint8_t *p)
-{
-  return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
 uint8_t Trolley_Crc8(const uint8_t *data, uint32_t len)
@@ -55,25 +40,11 @@ uint8_t Trolley_Crc8(const uint8_t *data, uint32_t len)
   return crc;
 }
 
-void Trolley_EncodePing(const TrolleyPing *ping, uint8_t out[TROLLEY_PKT_SIZE])
-{
-  memset(out, 0, TROLLEY_PKT_SIZE);
-  out[0] = TROLLEY_PKT_MAGIC;
-  out[1] = (uint8_t)TROLLEY_PKT_PING;
-  put_u16(&out[2], ping->seq);
-  put_u32(&out[4], ping->uptime_ms);
-  for (uint32_t i = PING_PATTERN_FIRST; i <= PING_PATTERN_LAST; i++)
-  {
-    out[i] = (uint8_t)(ping->seq + i);
-  }
-  out[CRC_INDEX] = Trolley_Crc8(out, CRC_INDEX);
-}
-
 void Trolley_EncodeDrive(const TrolleyDrive *d, uint8_t out[TROLLEY_PKT_SIZE])
 {
   memset(out, 0, TROLLEY_PKT_SIZE);
   out[0] = TROLLEY_PKT_MAGIC;
-  out[1] = (uint8_t)TROLLEY_PKT_DRIVE;
+  out[1] = TROLLEY_PKT_DRIVE;
   put_u16(&out[2], d->seq);
   put_u16(&out[4], (uint16_t)d->velocity);
   put_u16(&out[6], (uint16_t)d->turn);
@@ -94,10 +65,7 @@ static bool speed_dir_valid(uint16_t speed, uint8_t dir)
   return true;
 }
 
-TrolleyDecodeResult Trolley_Decode(const uint8_t in[TROLLEY_PKT_SIZE],
-                                   TrolleyPacketType *type,
-                                   TrolleyPing *ping,
-                                   TrolleyDrive *drive)
+TrolleyDecodeResult Trolley_Decode(const uint8_t in[TROLLEY_PKT_SIZE], TrolleyDrive *drive)
 {
   if (in[0] != TROLLEY_PKT_MAGIC)
   {
@@ -107,52 +75,31 @@ TrolleyDecodeResult Trolley_Decode(const uint8_t in[TROLLEY_PKT_SIZE],
   {
     return TROLLEY_DECODE_BAD_CRC;
   }
-
-  if (in[1] == (uint8_t)TROLLEY_PKT_PING)
+  if (in[1] != TROLLEY_PKT_DRIVE)
   {
-    uint16_t seq = get_u16(&in[2]);
-    for (uint32_t i = PING_PATTERN_FIRST; i <= PING_PATTERN_LAST; i++)
-    {
-      if (in[i] != (uint8_t)(seq + i))
-      {
-        return TROLLEY_DECODE_BAD_VALUE;
-      }
-    }
-    if (type != NULL) *type = TROLLEY_PKT_PING;
-    if (ping != NULL)
-    {
-      ping->seq       = seq;
-      ping->uptime_ms = get_u32(&in[4]);
-    }
-    return TROLLEY_DECODE_OK;
+    return TROLLEY_DECODE_BAD_TYPE;
   }
 
-  if (in[1] == (uint8_t)TROLLEY_PKT_DRIVE)
+  TrolleyDrive d;
+  d.seq         = get_u16(&in[2]);
+  d.velocity    = (int16_t)get_u16(&in[4]);
+  d.turn        = (int16_t)get_u16(&in[6]);
+  d.left_speed  = get_u16(&in[8]);
+  d.left_dir    = in[10];
+  d.right_speed = get_u16(&in[11]);
+  d.right_dir   = in[13];
+  d.flags       = in[14];
+
+  if ((d.velocity < -TROLLEY_SPEED_MAX) || (d.velocity > TROLLEY_SPEED_MAX) ||
+      (d.turn     < -TROLLEY_SPEED_MAX) || (d.turn     > TROLLEY_SPEED_MAX) ||
+      !speed_dir_valid(d.left_speed, d.left_dir) ||
+      !speed_dir_valid(d.right_speed, d.right_dir) ||
+      ((d.flags & 0xF0u) != 0u))
   {
-    TrolleyDrive d;
-    d.seq         = get_u16(&in[2]);
-    d.velocity    = (int16_t)get_u16(&in[4]);
-    d.turn        = (int16_t)get_u16(&in[6]);
-    d.left_speed  = get_u16(&in[8]);
-    d.left_dir    = in[10];
-    d.right_speed = get_u16(&in[11]);
-    d.right_dir   = in[13];
-    d.flags       = in[14];
-
-    if ((d.velocity < -TROLLEY_SPEED_MAX) || (d.velocity > TROLLEY_SPEED_MAX) ||
-        (d.turn     < -TROLLEY_SPEED_MAX) || (d.turn     > TROLLEY_SPEED_MAX) ||
-        !speed_dir_valid(d.left_speed, d.left_dir) ||
-        !speed_dir_valid(d.right_speed, d.right_dir) ||
-        ((d.flags & 0xF0u) != 0u))
-    {
-      return TROLLEY_DECODE_BAD_VALUE;
-    }
-    if (type != NULL)  *type = TROLLEY_PKT_DRIVE;
-    if (drive != NULL) *drive = d;
-    return TROLLEY_DECODE_OK;
+    return TROLLEY_DECODE_BAD_VALUE;
   }
-
-  return TROLLEY_DECODE_BAD_TYPE;
+  *drive = d;
+  return TROLLEY_DECODE_OK;
 }
 
 void Trolley_VelocityToSpeedDir(int16_t velocity, uint16_t *speed, uint8_t *dir)

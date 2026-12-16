@@ -78,7 +78,7 @@ static const char *reset_cause(void)
   return cause;
 }
 
-void Console_PrintBanner(const char *role, int task_number, const char *task_name)
+void Console_PrintBanner(const char *role)
 {
   uint32_t uid0 = HAL_GetUIDw0();
   uint32_t uid1 = HAL_GetUIDw1();
@@ -87,7 +87,7 @@ void Console_PrintBanner(const char *role, int task_number, const char *task_nam
 
   printf("\n\n");
   printf("==============================================================\n");
-  printf(" Trolley %s  -  Task %d: %s\n", role, task_number, task_name);
+  printf(" Trolley - %s\n", role);
   printf("==============================================================\n");
   printf(" Board      : %s\n", BOARD_NAME);
   printf(" Core clock : %lu Hz (expected 84000000)\n", (unsigned long)SystemCoreClock);

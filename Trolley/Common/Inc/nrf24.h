@@ -78,7 +78,7 @@ uint8_t NRF24_ReadReg(uint8_t reg);
 void    NRF24_WriteReg(uint8_t reg, uint8_t value);
 uint8_t NRF24_GetStatus(void);
 
-/* Prints all important registers and what they mean (for Task 2). */
+/* Prints all important registers and what they mean (terminal key d). */
 void NRF24_PrintDetails(void);
 
 /* Microsecond busy-wait using the CPU cycle counter (set up by NRF24_Init). */

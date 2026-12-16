@@ -1,7 +1,7 @@
 /**
   ******************************************************************************
   * @file    command_tx.h
-  * @brief   The remote's main job, used by Task 4 and Task 5:
+  * @brief   The remote's main job:
   *          every RADIO_SEND_PERIOD_MS (20 ms = 50 times per second)
   *            1. read the joysticks and buttons          (joystick.c)
   *            2. handle ARM / DISARM and the gear        (remote.c)

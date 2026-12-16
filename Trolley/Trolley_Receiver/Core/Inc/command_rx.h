@@ -1,8 +1,8 @@
 /**
   ******************************************************************************
   * @file    command_rx.h
-  * @brief   Receives and checks DRIVE commands from the transmitter
-  *          (Task 4 and Task 5): decode + validation, lost-packet counting,
+  * @brief   Receives and checks DRIVE commands from the remote:
+  *          decode + validation, lost-packet counting,
   *          link timeout, and automatic radio restart if the nRF24 module
   *          was reset (e.g. by a voltage dip when the motors start).
   ******************************************************************************
@@ -22,9 +22,7 @@ typedef struct
 {
   uint32_t received;        /* valid DRIVE packets            */
   uint32_t lost;            /* gaps in the sequence numbers   */
-  uint32_t bad;             /* failed magic / CRC / range     */
-  uint32_t wrong_type;      /* valid but not DRIVE (e.g. PING from Task 2) */
-  uint32_t strong;          /* packets with signal > -64 dBm  */
+  uint32_t bad;             /* failed magic / CRC / type / range */
 } CommandRxStats;
 
 /* Starts the radio in receive mode. Returns false if the module is missing
