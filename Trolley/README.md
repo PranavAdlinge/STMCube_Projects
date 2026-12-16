@@ -159,8 +159,8 @@ task until the current one passes.
 | 0 | ✅ **Passed** on both boards | 2026-12-16 | |
 | 1 | ✅ **Passed** | 2026-12-16 | Joysticks read correctly. **Not yet sure which way X and Y point** once the joysticks are fitted in the remote's case — see the note below. |
 | 2 | ✅ **Passed** | 2026-12-16 | `rx 20/s`, `bad 0`; 1 lost out of about 2780 (99 % delivered) at short range. `strong` showed 0 (signal-strength indicator only; the link itself is fine). Maximum range not recorded yet. |
-| 3 | 🔄 **Testing now** | | |
-| 4 | not started | | |
+| 3 | ✅ **Passed** | 2026-12-16 | Both motors start / stop, change speed and direction. Motor wires on both drivers: MA/Ha blue, MB/Hb green, MC/Hc yellow (`MOTOR1_DIR_INVERT` 1, `MOTOR2_DIR_INVERT` 0). Automatic-test table and pulses per wheel turn not recorded yet. In the Arduino Serial Monitor, type the key in the message box and press Enter. |
+| 4 | 🔄 **Next** | | |
 | 5 | not started | | |
 
 > **Joystick orientation — check after fitting the joysticks in the remote case.**

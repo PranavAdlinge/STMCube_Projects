@@ -11,8 +11,8 @@ which holds two projects (one per board) plus a shared `Common/` folder.
 | Folder       | Status       | Target board                  | Board settings file                |
 |--------------|--------------|-------------------------------|------------------------------------|
 | `LED_Blink/` | working      | STM32F401CCU6 Black Pill      | `LED_Blink/Core/Inc/board_config.h` |
-| `Trolley/Trolley_Transmitter/` | Tasks 0, 1, 2 passed on hardware; Task 3 (receiver only) in test | STM32F401CCU6 Black Pill (remote) | `Trolley/Trolley_Transmitter/Core/Inc/board_config.h` |
-| `Trolley/Trolley_Receiver/`    | Tasks 0, 2 passed on hardware; Task 3 in test | STM32F401CCU6 Black Pill (trolley) | `Trolley/Trolley_Receiver/Core/Inc/board_config.h` |
+| `Trolley/Trolley_Transmitter/` | Tasks 0, 1, 2 passed on hardware (Task 3 is receiver only); Task 4 next | STM32F401CCU6 Black Pill (remote) | `Trolley/Trolley_Transmitter/Core/Inc/board_config.h` |
+| `Trolley/Trolley_Receiver/`    | Tasks 0, 2, 3 passed on hardware; Task 4 next | STM32F401CCU6 Black Pill (trolley) | `Trolley/Trolley_Receiver/Core/Inc/board_config.h` |
 
 ## Boards the team has
 
@@ -121,7 +121,8 @@ Two boards, so two STM32CubeIDE projects in `Trolley/`, plus shared code:
 - Anything both boards must agree on (radio settings, packet format) lives in `Common/`
   only.
 - Hardware test status (2026-12-16): Task 0 passed on both boards, Task 1 passed, Task 2
-  passed (99 % delivered, bad 0), Task 3 in test. Open point: the joystick X/Y orientation inside the remote case is not confirmed yet;
+  passed (99 % delivered, bad 0), Task 3 passed (both motors: on/off, speed, direction,
+  reverse), Task 4 next. Open point: the joystick X/Y orientation inside the remote case is not confirmed yet;
   re-check with Task 1 after mounting (swap `JOYn_X/Y_ADC_CHANNEL` or set `JOYn_*_INVERT` in the
   transmitter's `board_config.h`, then recalibrate). The live progress table is in
   `Trolley/README.md`, section 2 → "Test progress"; keep it updated.
