@@ -155,8 +155,8 @@ task until the current one passes.
 |:----:|--------|------|-------|
 | 0 | ✅ **Passed** on both boards | 2026-12-16 | |
 | 1 | ✅ **Passed** | 2026-12-16 | Joysticks read correctly. **Not yet sure which way X and Y point** once the joysticks are fitted in the remote's case — see the note below. |
-| 2 | 🔄 **Testing now** | | |
-| 3 | not started | | |
+| 2 | ✅ **Passed** | 2026-12-16 | `rx 20/s`, `bad 0`; 1 lost out of about 2780 (99 % delivered) at short range. `strong` showed 0 (signal-strength indicator only; the link itself is fine). Maximum range not recorded yet. |
+| 3 | 🔄 **Testing now** | | |
 | 4 | not started | | |
 | 5 | not started | | |
 
@@ -619,10 +619,11 @@ motors by typing keys in the terminal.
 | space or `x` | **STOP everything now** |
 | `h` | Show the key list |
 
-Twice per second the board prints one line for each motor:
+Twice per second the board prints one line with both motors (driver 1, then
+driver 2):
 
 ```
-*M1 EL RUN  tgt  +300 out  +300 | sig  135 Hz  180 rpm (pulses 5120)
+*M1 EL RUN  tgt  +300 out  +300 | sig  135 Hz  180 rpm (pulses 5120)   *M2 EL RUN  tgt  +300 out  +300 | sig  133 Hz  177 rpm (pulses 5046)
 ```
 
 - `*` = this motor is selected.
