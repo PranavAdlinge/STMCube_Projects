@@ -1,20 +1,17 @@
 /**
   ******************************************************************************
   * @file    app_config.h   (Trolley_Receiver)
-  * @brief   How the motors and the trolley behave: speed limit, smooth
-  *          starting / stopping, the Task 3 test, and terminal output.
-  *
-  *          The TASK NUMBER is not here: it is chosen for both boards in
-  *          Trolley/Common/Inc/select_task.h.
-  *          Pins and motor wiring are in board_config.h. Radio settings shared
-  *          with the transmitter: Trolley/Common/Inc/radio_config.h.
+  * @brief   Motor settings used by motor.c. In Task 0 the motors are only
+  *          held stopped (EL = STOP, PWM 0), so these values do not change
+  *          what Task 0 does.
+  *          Pins and motor wiring are in board_config.h.
   ******************************************************************************
   */
 #ifndef APP_CONFIG_H
 #define APP_CONFIG_H
 
 /* ============================================================================
- *  1. MOTOR BEHAVIOUR   (Task 3 and Task 5)
+ *  MOTOR BEHAVIOUR
  * ============================================================================
  *  Speeds are in per mille: 1000 = 100 % PWM duty on VR.
  *
@@ -33,30 +30,6 @@
 #define MOTOR_REVERSE_DELAY_MS  500
 #define MOTOR_UPDATE_PERIOD_MS  10      /* ramp step interval */
 
-/* ============================================================================
- *  2. TASK 3 (motor test from the terminal)
- * ============================================================================
- *  Lift the wheels off the ground before testing!
- *  TASK3_MAX_PERCENT : highest speed the test allows (the 'm' key; '+' stops there).
- *  TASK3_STEP_PERCENT: change per '+' / '-' key press.
- *  TASK3_AUTO_STEP_MS: how long each step of the automatic test ('a') lasts.
- */
-#define TASK3_MAX_PERCENT       60
-#define TASK3_STEP_PERCENT      5
-#define TASK3_AUTO_STEP_MS      3000
-#define TASK3_PRINT_PERIOD_MS   500
-
-/* ============================================================================
- *  3. TASK 4 / TASK 5 (radio control)
- * ============================================================================
- *  REQUIRE_NEUTRAL_AFTER_LINK_LOSS 1: after the failsafe has stopped the
- *  trolley, it only drives again once a command with both wheels at 0 (sticks
- *  released) or DISARMED has been received. Recommended.
- */
-#define REQUIRE_NEUTRAL_AFTER_LINK_LOSS 1
-#define TASK4_PRINT_PERIOD_MS   200     /* decoded command, 5 lines/s */
-#define TASK5_PRINT_PERIOD_MS   1000    /* status line, 1 line/s      */
-
 
 /* ---- checks (do not edit) ---------------------------------------------- */
 #if (MOTOR_MAX_SPEED_PERCENT < 10) || (MOTOR_MAX_SPEED_PERCENT > 100)
@@ -67,9 +40,6 @@
 #endif
 #if ((MOTOR_ACCEL_PER_S * MOTOR_UPDATE_PERIOD_MS) < 1000) || ((MOTOR_DECEL_PER_S * MOTOR_UPDATE_PERIOD_MS) < 1000)
 #error "app_config.h: ramp too slow for MOTOR_UPDATE_PERIOD_MS (needs at least 1 per mille per step)"
-#endif
-#if (TASK3_MAX_PERCENT < 5) || (TASK3_MAX_PERCENT > 100) || (TASK3_STEP_PERCENT < 1) || (TASK3_STEP_PERCENT > 50)
-#error "app_config.h: TASK3_MAX_PERCENT must be 5..100 and TASK3_STEP_PERCENT 1..50"
 #endif
 
 #endif /* APP_CONFIG_H */

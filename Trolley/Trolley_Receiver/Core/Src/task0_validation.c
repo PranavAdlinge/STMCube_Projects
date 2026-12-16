@@ -1,6 +1,6 @@
 /**
   ******************************************************************************
-  * @file    task0_validation.c   (Receiver, TROLLEY_TASK 0)
+  * @file    task0_validation.c   (Receiver)
   * @brief   Task 0 - STM32 validation.
   *
   *  What it checks:
@@ -13,11 +13,7 @@
   *  Terminal keys:  l = LED blinking on/off   r = reset the board   h = help
   ******************************************************************************
   */
-#include "select_task.h"     /* TROLLEY_TASK: the task number for both boards */
-#if (TROLLEY_TASK == 0)
-
 #include "trolley_task.h"
-#include "app_config.h"
 #include "main.h"
 #include "board_config.h"
 #include "board_led.h"
@@ -102,4 +98,3 @@ void Task_Loop(void)
   }
 }
 
-#endif /* TROLLEY_TASK == 0 */

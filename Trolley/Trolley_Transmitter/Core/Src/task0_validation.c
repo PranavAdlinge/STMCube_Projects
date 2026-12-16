@@ -1,6 +1,6 @@
 /**
   ******************************************************************************
-  * @file    task0_validation.c   (Transmitter, TROLLEY_TASK 0)
+  * @file    task0_validation.c   (Transmitter)
   * @brief   Task 0 - STM32 validation.
   *
   *  What it checks:
@@ -15,11 +15,7 @@
   *  "[GPIO] J1 button PRESSED" when the joystick 1 stick is pushed down.
   ******************************************************************************
   */
-#include "select_task.h"     /* TROLLEY_TASK: the task number for both boards */
-#if (TROLLEY_TASK == 0)
-
 #include "trolley_task.h"
-#include "app_config.h"
 #include "main.h"
 #include "board_config.h"
 #include "board_led.h"
@@ -113,4 +109,3 @@ void Task_Loop(void)
   }
 }
 
-#endif /* TROLLEY_TASK == 0 */

@@ -6,7 +6,7 @@
   *                   This file contains the common defines of the application.
   ******************************************************************************
   * Board settings (pins, wiring) are NOT here: they are all in
-  * board_config.h. Task selection is in app_config.h.
+  * board_config.h.
   ******************************************************************************
   */
 /* USER CODE END Header */

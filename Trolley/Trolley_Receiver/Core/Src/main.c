@@ -4,11 +4,8 @@
   * @file           : main.c
   * @brief          : Trolley Receiver firmware, STM32F401CCU6 "Black Pill".
   ******************************************************************************
-  * - Which task program runs : TROLLEY_TASK in Trolley/Common/Inc/select_task.h
-  *                             (ONE number for both boards)
-  *                             (task code: Core/Src/taskN_*.c)
-  * - Pins / wiring           : Core/Inc/board_config.h ONLY
-  * - Radio settings          : Trolley/Common/Inc/radio_config.h (both boards)
+  * - Program        : Task 0 - board check (Core/Src/task0_validation.c)
+  * - Pins / wiring  : Core/Inc/board_config.h ONLY
   * - System clock : 25 MHz HSE crystal -> PLL -> 84 MHz (set in Trolley_Receiver.ioc)
   * - Debug        : SWD on PA13/PA14 (keep it enabled so the ST-Link can
   *                  always reprogram the chip)
@@ -23,7 +20,6 @@
 /* USER CODE BEGIN Includes */
 #include "board_config.h"
 #include "board_led.h"
-#include "select_task.h"
 #include "trolley_task.h"
 #include "motor.h"
 /* USER CODE END Includes */
@@ -101,7 +97,7 @@ int main(void)
   Board_LED_Init();   /* pin chosen in board_config.h */
   Motor_Init();       /* in EVERY task: EL = STOP and PWM = 0 right after reset,
                          so the motors cannot start on their own */
-  Task_Init();        /* the task program chosen in select_task.h */
+  Task_Init();        /* Task 0 program (task0_validation.c) */
   /* USER CODE END 2 */
 
   /* Infinite loop */
