@@ -149,6 +149,33 @@ task until the current one passes.
   it switched off.
 - When you download the code, the task is set to **Task 0**. Start there.
 
+### Test progress (update this table after each task)
+
+| Task | Result | Date | Notes |
+|:----:|--------|------|-------|
+| 0 | ✅ **Passed** on both boards | 2026-12-16 | |
+| 1 | ✅ **Passed** | 2026-12-16 | Joysticks read correctly. **Not yet sure which way X and Y point** once the joysticks are fitted in the remote's case — see the note below. |
+| 2 | 🔄 **Testing now** | | |
+| 3 | not started | | |
+| 4 | not started | | |
+| 5 | not started | | |
+
+> **Joystick orientation — check after fitting the joysticks in the remote case.**
+> A joystick that is mounted turned by 90° swaps its X and Y; one turned by
+> 180° reverses both directions. After fitting them, run **Task 1** again and check:
+>
+> 1. Push each stick **forward**: the **Y** value (`n`) of that joystick must go
+>    to **+1000**. Push it **right**: its **X** value must go to **+1000**.
+> 2. **Forward moves X instead of Y?** In
+>    `Trolley_Transmitter/Core/Inc/board_config.h`, section 5, swap the two
+>    `ADC_CHANNEL_...` values of that joystick (for example `JOY1_X_ADC_CHANNEL`
+>    and `JOY1_Y_ADC_CHANNEL`). No rewiring is needed.
+> 3. **A direction has the wrong sign?** Set its `JOYn_X_INVERT` / `JOYn_Y_INVERT`
+>    to `1` (section 6).
+> 4. Then do the calibration again (`c` a few times, then `p`) and paste the new
+>    block into section 6, because the min / max / centre values belong to the
+>    axes.
+
 ---
 
 ## 3. What you need
