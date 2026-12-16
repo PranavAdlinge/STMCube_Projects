@@ -160,8 +160,8 @@ task until the current one passes.
 | 1 | ✅ **Passed** | 2026-12-16 | Joysticks read correctly. **Not yet sure which way X and Y point** once the joysticks are fitted in the remote's case — see the note below. |
 | 2 | ✅ **Passed** | 2026-12-16 | `rx 20/s`, `bad 0`; 1 lost out of about 2780 (99 % delivered) at short range. `strong` showed 0 (signal-strength indicator only; the link itself is fine). Maximum range not recorded yet. |
 | 3 | ✅ **Passed** | 2026-12-16 | Both motors start / stop, change speed and direction. Motor wires on both drivers: MA/Ha blue, MB/Hb green, MC/Hc yellow (`MOTOR1_DIR_INVERT` 1, `MOTOR2_DIR_INVERT` 0). Automatic-test table and pulses per wheel turn not recorded yet. In the Arduino Serial Monitor, type the key in the message box and press Enter. |
-| 4 | 🔄 **Next** | | |
-| 5 | not started | | |
+| 4 | ✅ **Passed** | 2026-12-16 | |
+| 5 | 🔄 **Testing now** | | First with **only motor driver 1 (left wheel)** fitted; driver 2 and the right wheel are not fitted yet. See "Testing with one motor only" in Task 5. Repeat with both motors later. |
 
 > **Joystick orientation — check after fitting the joysticks in the remote case.**
 > A joystick that is mounted turned by 90° swaps its X and Y; one turned by
@@ -939,6 +939,30 @@ Once per second the Trolley board prints:
 
 **Write down for the report:** the result of each test above, and the `lost`,
 `failsafes` and `radio restarts` numbers after the test drive.
+
+**Testing with one motor only** (driver 2 and the right wheel not fitted yet):
+
+- No code change is needed. The board still sends commands to driver 2; with
+  nothing connected, that does no harm. The status line shows a value for `R`
+  with `0 rpm`. That is normal.
+- Keep the trolley **lifted** (it cannot drive straight on one wheel) and stay
+  in **LOW** gear (40 %). HIGH gear spins the wheel in the air up to about 26 km/h.
+- The left wheel (driver 1) must do this:
+
+| Sticks | Left wheel |
+|--------|------------|
+| Joystick 1 forward | Forward, faster the further you push |
+| Joystick 1 back | Backward (after stopping and waiting about 3 s if it was turning forward) |
+| Joystick 1 forward + joystick 2 right | Forward, **faster** than with joystick 1 alone |
+| Joystick 1 forward + joystick 2 left | Forward, **slower**, down to stop (never backward) |
+| Joystick 1 released + joystick 2 right / left | Forward / backward (turning on the spot) |
+| Joystick 1 back + joystick 2 right | Backward, **faster** (steering like a car) |
+
+- All safety tests (arming, Remote off → stop within 0.3 s, no move after the
+  link comes back until armed, KEY button, 5-minute radio test) work the same
+  with one motor. Do them all.
+- When driver 2 and the right wheel are fitted, do Task 3 for driver 2 (check its
+  direction with `f`), then Task 5 again with both motors, on the floor.
 
 **If the trolley does the wrong thing:**
 
