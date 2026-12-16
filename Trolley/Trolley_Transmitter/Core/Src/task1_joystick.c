@@ -25,10 +25,11 @@
   *         h = help
   ******************************************************************************
   */
-#include "app_config.h"
+#include "select_task.h"     /* TROLLEY_TASK: the task number for both boards */
 #if (TROLLEY_TASK == 1)
 
 #include "trolley_task.h"
+#include "app_config.h"
 #include "main.h"
 #include "board_config.h"
 #include "board_led.h"
@@ -162,8 +163,8 @@ void Task_Init(void)
   Console_Init();
   Console_PrintBanner("TRANSMITTER", 1, "Joystick interface");
   Joystick_Init();
-  printf("Joystick 1: X=PA0 Y=PA1 button=%s | Joystick 2: X=PA3 Y=PA4 button=%s\n",
-         BOARD_PIN_NAME(JOY1_BTN), BOARD_PIN_NAME(JOY2_BTN));
+  printf("Joystick 1: %s button=%s | Joystick 2: %s button=%s\n",
+         JOY1_AXIS_PINS_TEXT, BOARD_PIN_NAME(JOY1_BTN), JOY2_AXIS_PINS_TEXT, BOARD_PIN_NAME(JOY2_BTN));
   printf("Centre used for 'n': %s (%u %u %u %u), dead-zone %d\n",
          Joystick_CentreWasMeasured() ? "measured at start-up" : "from board_config.h",
          Joystick_GetCentre(JOY_AXIS_1X), Joystick_GetCentre(JOY_AXIS_1Y),

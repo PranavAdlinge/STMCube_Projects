@@ -4,7 +4,8 @@
   * @file           : main.c
   * @brief          : Trolley Receiver firmware, STM32F401CCU6 "Black Pill".
   ******************************************************************************
-  * - Which task program runs : TROLLEY_TASK in Core/Inc/app_config.h
+  * - Which task program runs : TROLLEY_TASK in Trolley/Common/Inc/select_task.h
+  *                             (ONE number for both boards)
   *                             (task code: Core/Src/taskN_*.c)
   * - Pins / wiring           : Core/Inc/board_config.h ONLY
   * - Radio settings          : Trolley/Common/Inc/radio_config.h (both boards)
@@ -22,7 +23,7 @@
 /* USER CODE BEGIN Includes */
 #include "board_config.h"
 #include "board_led.h"
-#include "app_config.h"
+#include "select_task.h"
 #include "trolley_task.h"
 #include "motor.h"
 /* USER CODE END Includes */
@@ -100,7 +101,7 @@ int main(void)
   Board_LED_Init();   /* pin chosen in board_config.h */
   Motor_Init();       /* in EVERY task: EL = STOP and PWM = 0 right after reset,
                          so the motors cannot start on their own */
-  Task_Init();        /* the task program selected by TROLLEY_TASK (app_config.h) */
+  Task_Init();        /* the task program chosen in select_task.h */
   /* USER CODE END 2 */
 
   /* Infinite loop */

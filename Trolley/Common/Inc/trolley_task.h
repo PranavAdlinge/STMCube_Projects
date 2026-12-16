@@ -1,8 +1,8 @@
 /**
   ******************************************************************************
   * @file    trolley_task.h
-  * @brief   Entry points of the task program selected by TROLLEY_TASK in the
-  *          project's Core/Inc/app_config.h.
+  * @brief   Entry points of the task program chosen with TROLLEY_TASK in
+  *          Trolley/Common/Inc/select_task.h.
   *
   *          main.c calls Task_Init() once after the CubeMX peripheral init,
   *          then Task_Loop() forever. Each Core/Src/taskN_*.c file implements

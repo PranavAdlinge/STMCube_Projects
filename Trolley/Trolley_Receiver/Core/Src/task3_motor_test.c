@@ -32,10 +32,11 @@
   *      pulse count rises by MOTOR_SIGNAL_PULSES_PER_REV
   ******************************************************************************
   */
-#include "app_config.h"
+#include "select_task.h"     /* TROLLEY_TASK: the task number for both boards */
 #if (TROLLEY_TASK == 3)
 
 #include "trolley_task.h"
+#include "app_config.h"
 #include "main.h"
 #include "board_config.h"
 #include "board_led.h"
@@ -192,10 +193,12 @@ void Task_Init(void)
   Console_Init();
   Console_PrintBanner("RECEIVER", 3, "BLDC motor driver test");
   Board_Key_Init();
-  printf("Driver 1: EL %s  Z/F %s  Signal %s  VR PA9 (TIM1 CH2)\n",
-         BOARD_PIN_NAME(MOTOR1_EL), BOARD_PIN_NAME(MOTOR1_DIR), BOARD_PIN_NAME(MOTOR1_SIG));
-  printf("Driver 2: EL %s  Z/F %s  Signal %s  VR PA8 (TIM1 CH1)\n",
-         BOARD_PIN_NAME(MOTOR2_EL), BOARD_PIN_NAME(MOTOR2_DIR), BOARD_PIN_NAME(MOTOR2_SIG));
+  printf("Driver 1: EL %s  Z/F %s  Signal %s  VR %s\n",
+         BOARD_PIN_NAME(MOTOR1_EL), BOARD_PIN_NAME(MOTOR1_DIR), BOARD_PIN_NAME(MOTOR1_SIG),
+         MOTOR1_VR_PIN_TEXT);
+  printf("Driver 2: EL %s  Z/F %s  Signal %s  VR %s\n",
+         BOARD_PIN_NAME(MOTOR2_EL), BOARD_PIN_NAME(MOTOR2_DIR), BOARD_PIN_NAME(MOTOR2_SIG),
+         MOTOR2_VR_PIN_TEXT);
   printf("EL run level %d, Z/F forward level %d, PWM 10 kHz, ramp +%d/-%d per mille/s, reverse pause %d ms\n",
          MOTOR_EL_RUN_LEVEL, MOTOR_DIR_FORWARD_LEVEL, MOTOR_ACCEL_PER_S, MOTOR_DECEL_PER_S,
          MOTOR_REVERSE_DELAY_MS);

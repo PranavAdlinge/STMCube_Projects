@@ -95,6 +95,9 @@ extern "C" {
  *    Joystick 2 X -> PA3 = ADC1_IN3      Joystick 2 Y -> PA4 = ADC1_IN4
  *  To use another analog pin: enable its ADC1_INx in the .ioc, regenerate,
  *  and change the channel here (ADC_CHANNEL_0..ADC_CHANNEL_9).
+ *  In the .ioc, ADC1 stays at "Number Of Conversion = 1" with scan mode off,
+ *  even with 4 joystick pins: joystick.c switches the channel before every
+ *  reading (see the top of joystick.c). Do not change that.
  *  Note: the Black Pill KEY button is also on PA0. Do not press it on the
  *  transmitter (it pulls joystick 1 X to 0 V).
  */
@@ -103,6 +106,9 @@ extern "C" {
 #define JOY1_Y_ADC_CHANNEL      ADC_CHANNEL_1   /* PA1, set in Trolley_Transmitter.ioc */
 #define JOY2_X_ADC_CHANNEL      ADC_CHANNEL_3   /* PA3, set in Trolley_Transmitter.ioc */
 #define JOY2_Y_ADC_CHANNEL      ADC_CHANNEL_4   /* PA4, set in Trolley_Transmitter.ioc */
+/* Text only, printed by Task 1. Keep it the same as the pins above. */
+#define JOY1_AXIS_PINS_TEXT     "X=PA0 Y=PA1"
+#define JOY2_AXIS_PINS_TEXT     "X=PA3 Y=PA4"
 
 /* ============================================================================
  *  6. JOYSTICK CALIBRATION   (fill in from Task 1)

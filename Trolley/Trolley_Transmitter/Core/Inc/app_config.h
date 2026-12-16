@@ -1,36 +1,20 @@
 /**
   ******************************************************************************
   * @file    app_config.h   (Trolley_Transmitter)
-  * @brief   >>> WHICH TASK PROGRAM RUNS, AND HOW THE REMOTE BEHAVES <<<
+  * @brief   How the remote behaves: driving, steering, gears, safety and
+  *          terminal output.
   *
-  *          Pins are NOT here (see board_config.h). Radio settings shared with
-  *          the receiver are in Trolley/Common/Inc/radio_config.h.
+  *          The TASK NUMBER is not here: it is chosen for both boards in
+  *          Trolley/Common/Inc/select_task.h.
+  *          Pins are in board_config.h. Radio settings shared with the
+  *          receiver are in Trolley/Common/Inc/radio_config.h.
   ******************************************************************************
   */
 #ifndef APP_CONFIG_H
 #define APP_CONFIG_H
 
 /* ============================================================================
- *  1. TASK SELECTION   (change, rebuild, flash)
- * ============================================================================
- *  Transmitter programs, one per task of "Trolley Control - Task Breakdown":
- *    0  STM32 validation     : LED blink, serial terminal, button inputs
- *    1  Joystick interface   : raw X/Y values, min / max / centre / dead-zone
- *    2  nRF24L01 link test   : sends numbered test packets, counts ACKs
- *                              (receiver must run Task 2 as well)
- *    4  Joystick -> nRF24    : joystick -> velocity / speed / direction
- *                              commands, sent by radio, printed in detail
- *                              (receiver runs Task 4)
- *    5  Complete system      : final remote-control firmware
- *                              (receiver runs Task 5)
- *  Task 3 (BLDC motor driver) runs on the receiver only.
- */
-#ifndef TROLLEY_TASK            /* (a -DTROLLEY_TASK=n build option overrides this line) */
-#define TROLLEY_TASK            0
-#endif
-
-/* ============================================================================
- *  2. DRIVING   (Task 4 and Task 5)
+ *  1. DRIVING   (Task 4 and Task 5)
  * ============================================================================
  *  DRIVE_MODE:
  *    DRIVE_MODE_ARCADE_TWO_STICKS : joystick 1 forward/back = speed,
@@ -78,7 +62,7 @@
 #define START_IN_HIGH_GEAR      0
 
 /* ============================================================================
- *  3. SAFETY
+ *  2. SAFETY
  * ============================================================================
  *  The remote starts DISARMED: the receiver keeps the motors off.
  *  Press joystick 1 button with both sticks released to ARM; press it again
@@ -90,7 +74,7 @@
 #define DISARM_ON_LINK_LOSS_MS  1000
 
 /* ============================================================================
- *  4. TERMINAL OUTPUT
+ *  3. TERMINAL OUTPUT
  * ============================================================================ */
 #define TASK1_PRINT_PERIOD_MS   100     /* joystick values, 10 lines/s        */
 #define TASK2_PING_PERIOD_MS    50      /* test packet every 50 ms = 20/s     */
@@ -99,12 +83,6 @@
 
 
 /* ---- checks (do not edit) ---------------------------------------------- */
-#if (TROLLEY_TASK == 3)
-#error "app_config.h: Task 3 (BLDC motor driver) runs on the RECEIVER. Build Trolley_Receiver with TROLLEY_TASK 3."
-#endif
-#if (TROLLEY_TASK != 0) && (TROLLEY_TASK != 1) && (TROLLEY_TASK != 2) && (TROLLEY_TASK != 4) && (TROLLEY_TASK != 5)
-#error "app_config.h: TROLLEY_TASK must be 0, 1, 2, 4 or 5 on the transmitter"
-#endif
 #if (DRIVE_MODE != DRIVE_MODE_ARCADE_TWO_STICKS) && (DRIVE_MODE != DRIVE_MODE_ARCADE_ONE_STICK) && (DRIVE_MODE != DRIVE_MODE_TANK)
 #error "app_config.h: DRIVE_MODE must be one of the DRIVE_MODE_* values"
 #endif

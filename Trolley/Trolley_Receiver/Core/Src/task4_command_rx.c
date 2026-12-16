@@ -18,10 +18,11 @@
   *  Keys: d = nRF24 registers, s = pause / resume printing, h = help
   ******************************************************************************
   */
-#include "app_config.h"
+#include "select_task.h"     /* TROLLEY_TASK: the task number for both boards */
 #if (TROLLEY_TASK == 4)
 
 #include "trolley_task.h"
+#include "app_config.h"
 #include "main.h"
 #include "board_config.h"
 #include "board_led.h"

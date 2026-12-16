@@ -261,7 +261,9 @@ bool NRF24_Init(void)
   if (!NRF24_IsConnected())
   {
     uint8_t status = NRF24_GetStatus();
-    printf("[nRF24] NOT DETECTED (STATUS reads 0x%02X).\n", status);
+    printf("[nRF24] NOT DETECTED (STATUS reads 0x%02X). Pins: CE=%s CSN=%s SCK=%s MOSI=%s MISO=%s\n",
+           status, BOARD_PIN_NAME(NRF_CE), BOARD_PIN_NAME(NRF_CSN), BOARD_PIN_NAME(NRF_SCK),
+           BOARD_PIN_NAME(NRF_MOSI), BOARD_PIN_NAME(NRF_MISO));
     if (status == 0xFFu)
     {
       printf("[nRF24]   MISO is always high: check the MISO (MI) wire, VCC and GND.\n");

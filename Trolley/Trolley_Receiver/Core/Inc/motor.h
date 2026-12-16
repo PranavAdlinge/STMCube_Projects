@@ -25,11 +25,12 @@ extern "C" {
 
 typedef enum
 {
-  MOTOR_1 = 0,      /* "Motor Driver 1": EL PA5, Z/F PB10, Signal PB2, VR PA9 */
-  MOTOR_2 = 1,      /* "Motor Driver 2": EL PA6, Z/F PB1,  Signal PB0, VR PA8 */
+  MOTOR_1 = 0,      /* "Motor Driver 1" (pins: MOTOR1_* in board_config.h) */
+  MOTOR_2 = 1,      /* "Motor Driver 2" (pins: MOTOR2_* in board_config.h) */
   MOTOR_COUNT = 2
 } MotorId;
 
+/* Which driver is the left / right wheel: MOTOR_LEFT_DRIVER in board_config.h */
 #define MOTOR_LEFT   ((MOTOR_LEFT_DRIVER == 1) ? MOTOR_1 : MOTOR_2)
 #define MOTOR_RIGHT  ((MOTOR_LEFT_DRIVER == 1) ? MOTOR_2 : MOTOR_1)
 

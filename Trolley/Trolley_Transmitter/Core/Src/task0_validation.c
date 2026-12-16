@@ -15,10 +15,11 @@
   *  "[GPIO] J1 button PRESSED" when the joystick 1 stick is pushed down.
   ******************************************************************************
   */
-#include "app_config.h"
+#include "select_task.h"     /* TROLLEY_TASK: the task number for both boards */
 #if (TROLLEY_TASK == 0)
 
 #include "trolley_task.h"
+#include "app_config.h"
 #include "main.h"
 #include "board_config.h"
 #include "board_led.h"
@@ -42,7 +43,7 @@ void Task_Init(void)
 {
   Console_Init();
   Console_PrintBanner("TRANSMITTER", 0, "STM32 validation");
-  Joystick_Init();   /* sets up the button pins (PA2, PA5) */
+  Joystick_Init();   /* sets up the joystick button pins (board_config.h) */
   printf("LED pin: %s, joystick buttons: %s / %s, terminal: 115200 8N1\n",
          BOARD_PIN_NAME(LED), BOARD_PIN_NAME(JOY1_BTN), BOARD_PIN_NAME(JOY2_BTN));
   print_help();

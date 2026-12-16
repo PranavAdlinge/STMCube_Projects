@@ -142,9 +142,12 @@ task until the current one passes.
 
 **Important:**
 
-- When a task uses both boards, put the **same task number** on both boards.
-- Task 1 only uses the Remote. Task 3 only uses the Trolley board.
-- When you download the code, both boards are set to **Task 0**. Start there.
+- **The task is chosen in one place, for both boards:** the file
+  `Trolley/Common/Inc/select_task.h` (see [section 6](#6-how-to-put-a-task-program-on-a-board)).
+- Task 1 only uses the Remote. Task 3 only uses the Trolley board. The board
+  that is not used only flashes its LED briefly every 2 seconds; you can leave
+  it switched off.
+- When you download the code, the task is set to **Task 0**. Start there.
 
 ---
 
@@ -178,7 +181,7 @@ task until the current one passes.
 | **Build** | Turn the code into a program the board can run. |
 | **Flash** | Copy the built program into a board. |
 | **Terminal** | A program on the computer that shows the text a board sends. You can also type keys in it to give the board commands. |
-| **Task program** | The program for one task. You choose it with a number in the file `app_config.h`. |
+| **Task program** | The program for one task. You choose it with one number in the file `select_task.h`. |
 | **Motor driver** | The power board (JYQD_V7.3E2) that runs one wheel motor. There are two: driver 1 (left wheel) and driver 2 (right wheel). |
 | **EL** | A wire to the motor driver: motor **on (RUN)** or **off (STOP)**. |
 | **Z/F** | A wire to the motor driver: **direction**, forward or reverse. |
@@ -217,26 +220,29 @@ window at the bottom (*Console*) should end with `0 errors`.
 
 ## 6. How to put a task program on a board
 
-You do these 3 steps every time you change the task, **for each board the task
-uses**.
+**The task number is in ONE file, and both boards use it.** You change one
+number, then put the new program on each board.
 
-**Step 1 — Choose the task number**
+**Step 1 — Choose the task number (one place for both boards)**
 
-1. In STM32CubeIDE, open the project of the board:
-   - Remote → `Trolley_Transmitter`
-   - Trolley board → `Trolley_Receiver`
-2. Open the file **`Core/Inc/app_config.h`**.
-3. Find this line and change the number to the task you want:
+1. In STM32CubeIDE, in the *Project Explorer* on the left, open either project
+   (`Trolley_Transmitter` or `Trolley_Receiver`), then the folder
+   **`Common` → `Inc`**, and double-click **`select_task.h`**.
+   (It is the same file in both projects: `Trolley/Common/Inc/select_task.h`.)
+2. Find this line and change the number to the task you want (0 to 5):
 
    ```c
-   #define TROLLEY_TASK            0
+   #define TROLLEY_TASK        0       /* <<< 0, 1, 2, 3, 4 or 5 */
    ```
 
    For example, for Task 2 write `2`.
-4. Save the file (**Ctrl+S**).
+3. Save the file (**Ctrl+S**).
 
-If you choose a task that does not belong on that board (for example Task 3 on the
-Remote), the build stops with a clear message telling you which board to use.
+The file also has a small table that says what each board does in each task.
+If you type a number that is not 0 to 5, the build stops with a clear message.
+
+Now do Step 2 and Step 3 **for each board** (first the Remote, then the
+Trolley board). In Task 1 and Task 3 you may skip the board that is not used.
 
 **Step 2 — Build**
 
@@ -411,7 +417,7 @@ come out on the terminal.
 
 **Steps:**
 
-1. Set `TROLLEY_TASK 0` in both projects. Build and flash both boards
+1. Set `TROLLEY_TASK 0` in `select_task.h`. Build and flash both boards
    ([section 6](#6-how-to-put-a-task-program-on-a-board)).
 2. Connect the serial adapter to the Remote. Open the terminal. Press **NRST**.
 3. Do the checks below.
@@ -446,8 +452,8 @@ touched", so the trolley does not creep forward when nobody touches the stick.
 
 **Steps:**
 
-1. Set `TROLLEY_TASK 1` in `Trolley_Transmitter`. Build and flash. Open the
-   terminal.
+1. Set `TROLLEY_TASK 1` in `select_task.h`. Build and flash the **Remote**
+   (`Trolley_Transmitter`). Open the terminal on the Remote.
 2. **Do not touch the joysticks** while the board starts. For one second it
    measures where the centre is.
 3. You now see 10 lines per second, like this:
@@ -501,7 +507,7 @@ time.
 
 **Steps:**
 
-1. Set `TROLLEY_TASK 2` in **both** projects. Build and flash **both** boards.
+1. Set `TROLLEY_TASK 2` in `select_task.h`. Build and flash **both** boards.
 2. Put the boards at least 1 metre apart. (Very close radios can confuse each
    other.)
 3. Open the terminal on one board. You can move the adapter later to check the
@@ -564,7 +570,8 @@ motors by typing keys in the terminal.
 
 **Steps:**
 
-1. Set `TROLLEY_TASK 3` in `Trolley_Receiver`. Build and flash. Open the terminal.
+1. Set `TROLLEY_TASK 3` in `select_task.h`. Build and flash the **Trolley board**
+   (`Trolley_Receiver`). Open the terminal on the Trolley board.
 2. Connect the motor battery.
 3. Use the keys below to control the motors.
 
@@ -654,7 +661,7 @@ them by radio. The Trolley board receives the commands and checks them.
 
 **Steps:**
 
-1. Set `TROLLEY_TASK 4` in **both** projects. Build and flash **both** boards.
+1. Set `TROLLEY_TASK 4` in `select_task.h`. Build and flash **both** boards.
 2. Open a terminal on each board if you have two adapters. With one adapter, check
    one board first, then the other.
 
@@ -727,7 +734,7 @@ and that the radio is reliable.
 
 **Steps:**
 
-1. Set `TROLLEY_TASK 5` in **both** projects. Build and flash **both** boards.
+1. Set `TROLLEY_TASK 5` in `select_task.h`. Build and flash **both** boards.
 2. Switch on both boards and the motor battery.
 3. Both LEDs blink slowly. This means: radio link OK, but **disarmed**.
 4. Let go of both sticks. Press the **joystick 1 button**. Both LEDs now stay
@@ -816,7 +823,7 @@ After changing a setting, **build and flash** that board again.
 
 | I want to… | File | Setting (default) |
 |------------|------|-------------------|
-| Run another task | `<project>/Core/Inc/app_config.h` | `TROLLEY_TASK` |
+| Run another task (both boards) | `Common/Inc/select_task.h` | `TROLLEY_TASK` (0) |
 | Make the trolley slower overall | `Trolley_Receiver/Core/Inc/app_config.h` | `MOTOR_MAX_SPEED_PERCENT` (100) |
 | Make starting gentler | `Trolley_Receiver/Core/Inc/app_config.h` | `MOTOR_ACCEL_PER_S` (800; smaller = gentler) |
 | Make stopping gentler | `Trolley_Receiver/Core/Inc/app_config.h` | `MOTOR_DECEL_PER_S` (2000; smaller = gentler) |
@@ -872,7 +879,7 @@ After changing a setting, **build and flash** that board again.
 | `[nRF24] NOT DETECTED ... MISO is always low` | Check the MI wire, the CSN wire and that the radio module has power. |
 | `[nRF24] NOT DETECTED ... Data is garbled` | Check SCK, MO and CSN. Use shorter wires. If it still fails, set `NRF_SPI_HALF_PERIOD_NS 1000` in `board_config.h`. |
 | `Settings did not stick ... not an nRF24L01+` | The radio module is an older or copy model. Set `RADIO_DATA_RATE_KBPS 1000` in `Common/Inc/radio_config.h` and flash both boards. |
-| Remote says `no-ack`, Trolley board shows nothing | Both boards must run the same task. Flash both boards again (so the radio settings match). If they are very close together, move them more than 1 metre apart, or set `RADIO_PA_LEVEL_DBM -12`. |
+| Remote says `no-ack`, Trolley board shows nothing | Both boards must run the same task: after changing `select_task.h`, build and flash **both** boards. This also makes the radio settings match. If they are very close together, move them more than 1 metre apart, or set `RADIO_PA_LEVEL_DBM -12`. |
 | Trolley board: `radio restarts` goes up when the motors start | The motors pull the power down and reset the radio. Add a 100 µF capacitor on the radio adapter's VCC/GND. Keep the motor wires away from the radio wires. |
 | Task 3: shows `EL RUN` and a speed, but the motor does not turn | Check that the driver GND is connected to the board GND. Check the VR wire (PA9 for driver 1, PA8 for driver 2). Try `MOTOR_EL_RUN_LEVEL 0`. |
 | The motors never reach full speed | The driver may need a 5 V speed signal; the board gives 3.3 V. Ask the project owner. The fix is described in the comments of `Trolley_Receiver/Core/Inc/board_config.h` section 5: a small change in `Trolley_Receiver.ioc` plus a 1 kΩ resistor to 5 V on each VR wire. |
@@ -888,6 +895,7 @@ After changing a setting, **build and flash** that board again.
 Trolley/
 ├── README.md                     this guide
 ├── Common/                       code used by BOTH boards
+│   ├── Inc/select_task.h         >>> THE TASK NUMBER (0..5) FOR BOTH BOARDS <<<
 │   ├── Inc/radio_config.h        radio channel, speed, power, address
 │   ├── Inc/trolley_protocol.h    what is inside each radio message
 │   ├── Src/nrf24.c               radio module driver
@@ -895,32 +903,37 @@ Trolley/
 │   ├── Src/console.c             text messages on the serial port
 │   └── Src/board_led.c           status LED
 ├── Trolley_Transmitter/          THE REMOTE
-│   ├── Core/Inc/app_config.h     task number, joystick layout, gears, steering
+│   ├── Core/Inc/app_config.h     joystick layout, gears, steering
 │   ├── Core/Inc/board_config.h   pins, joystick calibration
 │   ├── Core/Src/task0_validation.c     Task 0
 │   ├── Core/Src/task1_joystick.c       Task 1
 │   ├── Core/Src/task2_nrf_link.c       Task 2
+│   ├── Core/Src/task3_not_used.c       Task 3 (the Remote is not used)
 │   ├── Core/Src/task4_joystick_nrf.c   Task 4
 │   ├── Core/Src/task5_remote.c         Task 5
 │   ├── Core/Src/joystick.c       reads the joysticks
 │   ├── Core/Src/remote.c         turns joystick positions into wheel speeds (steering)
+│   ├── Core/Src/command_tx.c     every 20 ms: joysticks -> command -> radio (Task 4, 5)
 │   └── Trolley_Transmitter.ioc   CubeMX settings (joystick inputs, serial port)
 ├── Trolley_Receiver/             THE TROLLEY BOARD
-│   ├── Core/Inc/app_config.h     task number, speed limits, smoothness
+│   ├── Core/Inc/app_config.h     speed limits, smoothness
 │   ├── Core/Inc/board_config.h   pins, motor directions, left/right wheel
 │   ├── Core/Src/task0_validation.c     Task 0
+│   ├── Core/Src/task1_not_used.c       Task 1 (the Trolley board is not used)
 │   ├── Core/Src/task2_nrf_link.c       Task 2
 │   ├── Core/Src/task3_motor_test.c     Task 3
 │   ├── Core/Src/task4_command_rx.c     Task 4
 │   ├── Core/Src/task5_trolley.c        Task 5
 │   ├── Core/Src/motor.c          controls the two motor drivers
-│   ├── Core/Src/command_rx.c     receives and checks the commands
+│   ├── Core/Src/command_rx.c     receives and checks the commands (Task 4, 5)
 │   └── Trolley_Receiver.ioc      CubeMX settings (motor speed outputs, serial port)
 └── tools/compile_check.sh        builds all tasks without STM32CubeIDE (for developers)
 ```
 
-Each `taskN_...c` file only becomes part of the program when `TROLLEY_TASK` is set
-to N. So only one task program is inside the board at a time.
+Each `taskN_...c` file only becomes part of the program when `TROLLEY_TASK` (in
+`Common/Inc/select_task.h`) is set to N. So only one task program is inside the
+board at a time. `main.c` starts it by calling `Task_Init()` once and then
+`Task_Loop()` again and again.
 
 ---
 
@@ -937,7 +950,8 @@ These are the same rules as for the whole repository (see [AGENTS.md](../AGENTS.
    `stm32f4xx_hal_msp.c`), only write code between
    `/* USER CODE BEGIN ... */` and `/* USER CODE END ... */`. Code anywhere else
    is deleted when CubeMX regenerates the files.
-4. Code that both boards need goes in the `Common` folder.
+4. Code that both boards need goes in the `Common` folder. The task number is
+   only in `Common/Inc/select_task.h`; do not add a second one.
 5. When you move a wire, update the tables in [section 8](#8-wiring) of this
    README in the same commit.
 6. To check that everything still builds without opening STM32CubeIDE, run

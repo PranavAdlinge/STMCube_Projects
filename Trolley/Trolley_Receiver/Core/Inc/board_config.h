@@ -132,6 +132,9 @@ extern "C" {
 #define MOTOR_PWM_TIMER         htim1
 #define MOTOR1_PWM_CHANNEL      TIM_CHANNEL_2   /* PA9 -> driver 1 VR, set in Trolley_Receiver.ioc */
 #define MOTOR2_PWM_CHANNEL      TIM_CHANNEL_1   /* PA8 -> driver 2 VR, set in Trolley_Receiver.ioc */
+/* Text only, printed by Task 3. Keep it the same as the pins in the .ioc. */
+#define MOTOR1_VR_PIN_TEXT      "PA9 (TIM1 CH2)"
+#define MOTOR2_VR_PIN_TEXT      "PA8 (TIM1 CH1)"
 /* 1 if a transistor / level shifter between the board and VR inverts the signal. */
 #define MOTOR_PWM_INVERT        0
 

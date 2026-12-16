@@ -22,8 +22,8 @@ Every project keeps all board settings in **one file: `<Project>/Core/Inc/board_
   [`LED_Blink/Core/Inc/board_config.h`](LED_Blink/Core/Inc/board_config.h)
   (`C` + `13` = PC13). Details and examples: [LED_Blink/README.md](LED_Blink/README.md#changing-the-led-pin-the-only-file-to-edit-coreincboard_configh).
 - **Trolley**: each board has its own file, `Trolley/Trolley_Transmitter/Core/Inc/board_config.h`
-  and `Trolley/Trolley_Receiver/Core/Inc/board_config.h`. The task to run is chosen in
-  `app_config.h` next to it. See [Trolley/README.md](Trolley/README.md).
+  and `Trolley/Trolley_Receiver/Core/Inc/board_config.h`. The task to run (0..5) is chosen
+  once for both boards in `Trolley/Common/Inc/select_task.h`. See [Trolley/README.md](Trolley/README.md).
 - **A different chip** (F411, F103, F446…) needs its own project; steps in
   [LED_Blink/README.md → Using a different board](LED_Blink/README.md#using-a-different-board).
 

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Compile-check the Trolley projects without STM32CubeIDE, with the same
 # compiler flags, defines, include paths and linker script as the .cproject
-# (Debug configuration). Builds every task program of both boards.
+# (Debug configuration). Builds every task program (0..5) of both boards.
+# The task number normally comes from Common/Inc/select_task.h; this script
+# overrides it with -DTROLLEY_TASK=n.
 #
 #   Trolley/tools/compile_check.sh                 # all tasks, both boards
 #   Trolley/tools/compile_check.sh Trolley_Receiver 3   # one board, one task
@@ -49,6 +51,6 @@ build() {
 if [ $# -eq 2 ]; then
   build "$1" "$2"
 else
-  for t in 0 1 2 4 5; do build Trolley_Transmitter "$t"; done
-  for t in 0 2 3 4 5; do build Trolley_Receiver "$t"; done
+  for t in 0 1 2 3 4 5; do build Trolley_Transmitter "$t"; done
+  for t in 0 1 2 3 4 5; do build Trolley_Receiver "$t"; done
 fi

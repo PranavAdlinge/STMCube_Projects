@@ -3,15 +3,20 @@
   * @file    joystick.c
   * @brief   Two analog joysticks. See joystick.h.
   *
-  *  ADC1 is set up by CubeMX (MX_ADC1_Init, single conversion, software
-  *  start). This module selects the channel of each axis before converting,
-  *  so the four inputs are read one after another.
+  *  How the 4 axes are read with ONE ADC conversion slot:
+  *  ADC1 is set up by CubeMX (MX_ADC1_Init) with 1 conversion, scan mode off,
+  *  software start. Before each reading, adc_convert() points that one slot
+  *  at the axis it needs (PA0, PA1, PA3 or PA4), converts once and reads the
+  *  result. So the .ioc needs only 1 conversion, even with 4 joystick pins.
+  *  Do NOT change ADC1 to 4 conversions / scan mode in CubeMX: this code
+  *  would then read wrong values. Joystick_Init() checks this at start-up.
   *  The button pins are plain GPIO (board_config.h), set up here.
   ******************************************************************************
   */
 #include "joystick.h"
 #include "main.h"
 #include "board_config.h"
+#include <stdio.h>
 
 extern ADC_HandleTypeDef JOY_ADC_HANDLE;
 
@@ -160,6 +165,13 @@ void Joystick_Read(JoystickState *state)
 void Joystick_Init(void)
 {
   GPIO_InitTypeDef init = {0};
+
+  /* See the top of this file: one conversion, scan off, is required. */
+  if ((JOY_ADC_HANDLE.Init.NbrOfConversion != 1u) || (JOY_ADC_HANDLE.Init.ScanConvMode != DISABLE))
+  {
+    printf("[ADC] ERROR: ADC1 must have 1 conversion and scan mode off "
+           "(Trolley_Transmitter.ioc). Joystick values will be wrong.\n");
+  }
 
   JOY1_BTN_GPIO_CLK_ENABLE();
   JOY2_BTN_GPIO_CLK_ENABLE();

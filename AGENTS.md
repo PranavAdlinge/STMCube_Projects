@@ -88,9 +88,18 @@ Two boards, so two STM32CubeIDE projects in `Trolley/`, plus shared code:
 
 - Same clock (25 MHz HSE → 84 MHz) and SWD setup as LED_Blink; both `.ioc` files were
   derived from `LED_Blink.ioc`.
-- The task program is chosen with `TROLLEY_TASK` in each project's `Core/Inc/app_config.h`.
-  Each `Core/Src/taskN_*.c` file is wrapped in `#if (TROLLEY_TASK == N)` and implements
-  `Task_Init()` / `Task_Loop()` (see `Common/Inc/trolley_task.h`). `main.c` only calls those.
+- The task program is chosen in ONE place for both boards: `TROLLEY_TASK` (0..5) in
+  `Trolley/Common/Inc/select_task.h`. Do not add a task number anywhere else. Each
+  `Core/Src/taskN_*.c` file starts with `#include "select_task.h"`, is wrapped in
+  `#if (TROLLEY_TASK == N)` and implements `Task_Init()` / `Task_Loop()` (see
+  `Common/Inc/trolley_task.h`). `main.c` only calls those. Every task number has a program
+  on both boards: the board a task does not use runs `task3_not_used.c` (transmitter) /
+  `task1_not_used.c` (receiver), which only blinks and prints a note. Per-board behaviour
+  settings stay in each project's `Core/Inc/app_config.h`.
+- Radio command path: the transmitter's `command_tx.c` (joysticks → `remote.c` mixing →
+  nRF24, every `RADIO_SEND_PERIOD_MS`) and the receiver's `command_rx.c` (receive, validate,
+  link timeout). Task 4 and Task 5 on each board use these and only add printing / motor
+  control.
 - The nRF24 is on PB5–PB9, which is not a hardware SPI pin set, so `Common/Src/nrf24.c` uses
   software SPI on plain GPIO. The pins are plain GPIO in `board_config.h`, not in the `.ioc`.
 - Motor EL / Z/F / Signal are plain GPIO. The Signal EXTI handlers are defined in

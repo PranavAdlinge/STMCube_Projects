@@ -13,10 +13,11 @@
   *  Terminal keys:  l = LED blinking on/off   r = reset the board   h = help
   ******************************************************************************
   */
-#include "app_config.h"
+#include "select_task.h"     /* TROLLEY_TASK: the task number for both boards */
 #if (TROLLEY_TASK == 0)
 
 #include "trolley_task.h"
+#include "app_config.h"
 #include "main.h"
 #include "board_config.h"
 #include "board_led.h"

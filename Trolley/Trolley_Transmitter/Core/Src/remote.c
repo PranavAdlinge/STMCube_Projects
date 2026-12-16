@@ -215,6 +215,8 @@ const char *Remote_EventText(RemoteEvent ev)
     case REMOTE_EVENT_ARM_REFUSED: return "NOT armed: release both sticks first, then press joystick 1 button";
     case REMOTE_EVENT_GEAR_LOW:    return "LOW gear";
     case REMOTE_EVENT_GEAR_HIGH:   return "HIGH gear";
+    case REMOTE_EVENT_DISARMED_NO_LINK:
+      return "link lost: DISARMED (press joystick 1 button to arm again)";
     default:                       return "";
   }
 }

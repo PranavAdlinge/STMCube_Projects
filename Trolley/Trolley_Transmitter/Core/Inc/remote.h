@@ -25,7 +25,8 @@ typedef enum
   REMOTE_EVENT_DISARMED,
   REMOTE_EVENT_ARM_REFUSED,     /* button pressed while a stick was not centred */
   REMOTE_EVENT_GEAR_LOW,
-  REMOTE_EVENT_GEAR_HIGH
+  REMOTE_EVENT_GEAR_HIGH,
+  REMOTE_EVENT_DISARMED_NO_LINK /* disarmed because the trolley stopped answering */
 } RemoteEvent;
 
 void        Remote_Init(void);

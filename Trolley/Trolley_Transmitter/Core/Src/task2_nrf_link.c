@@ -19,12 +19,12 @@
   *  Keys:  d = print nRF24 registers   p = pause / resume sending   h = help
   ******************************************************************************
   */
-#include "app_config.h"
+#include "select_task.h"     /* TROLLEY_TASK: the task number for both boards */
 #if (TROLLEY_TASK == 2)
 
 #include "trolley_task.h"
+#include "app_config.h"
 #include "main.h"
-#include "board_config.h"
 #include "board_led.h"
 #include "console.h"
 #include "nrf24.h"
@@ -46,9 +46,6 @@ static void print_help(void)
 
 static bool radio_start(void)
 {
-  printf("nRF24 pins: CE=%s CSN=%s SCK=%s MOSI=%s MISO=%s (software SPI)\n",
-         BOARD_PIN_NAME(NRF_CE), BOARD_PIN_NAME(NRF_CSN), BOARD_PIN_NAME(NRF_SCK),
-         BOARD_PIN_NAME(NRF_MOSI), BOARD_PIN_NAME(NRF_MISO));
   if (!NRF24_Init())
   {
     return false;
