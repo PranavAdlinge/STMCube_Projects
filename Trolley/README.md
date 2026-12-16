@@ -161,7 +161,7 @@ task until the current one passes.
 | 2 | ✅ **Passed** | 2026-12-16 | `rx 20/s`, `bad 0`; 1 lost out of about 2780 (99 % delivered) at short range. `strong` showed 0 (signal-strength indicator only; the link itself is fine). Maximum range not recorded yet. |
 | 3 | ✅ **Passed** | 2026-12-16 | Both motors start / stop, change speed and direction. Motor wires on both drivers: MA/Ha blue, MB/Hb green, MC/Hc yellow (`MOTOR1_DIR_INVERT` 1, `MOTOR2_DIR_INVERT` 0). Automatic-test table and pulses per wheel turn not recorded yet. In the Arduino Serial Monitor, type the key in the message box and press Enter. |
 | 4 | ✅ **Passed** | 2026-12-16 | |
-| 5 | 🔄 **Testing now** | | First with **only motor driver 1 (left wheel)** fitted; driver 2 and the right wheel are not fitted yet. See "Testing with one motor only" in Task 5. Repeat with both motors later. |
+| 5 | ✅ **Passed with one motor** | 2026-12-16 | Tested with **only motor driver 1 (left wheel, Signal on PB2)**; driver 2 and the right wheel are not fitted yet. **Still to do:** fit heatsinks, run Task 3 for driver 2, then Task 5 again with both motors on the floor. |
 
 > **Joystick orientation — check after fitting the joysticks in the remote case.**
 > A joystick that is mounted turned by 90° swaps its X and Y; one turned by
