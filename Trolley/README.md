@@ -409,8 +409,15 @@ three big capacitors at the top:
 | Pad group | Pads, left to right | Connect to |
 |-----------|---------------------|------------|
 | Control (small, bottom right, marked "set") | GND, VR, Z/F, Signal, EL, 5V | GND, VR, Z/F, Signal and EL as in the table above. **Leave 5V free.** |
-| Hall (small, bottom left) | GND, Hc, Hb, Ha, 5V | The thin hall-sensor wires of the motor |
-| Power and motor (big, top) | P+, P−, MC, MB, MA | P+ / P− = motor battery + / −. MC / MB / MA = the three thick motor wires |
+| Hall (small, bottom left) | GND, Hc, Hb, Ha, 5V | Thin motor wires: GND black, Hc **yellow**, Hb **green**, Ha **blue**, 5V red |
+| Power and motor (big, top) | P+, P−, MC, MB, MA | P+ / P− = motor battery + / −. Thick motor wires: MC **yellow**, MB **green**, MA **blue** |
+
+Both drivers are wired the same way. Blue and yellow are swapped on **both** the
+thick and the thin wires (compared with "yellow = A"). The motor runs just as
+smoothly, only in the other direction. The code takes care of this with
+`MOTOR1_DIR_INVERT` / `MOTOR2_DIR_INVERT` in `board_config.h`. If you ever change
+the thick wires, change the thin hall wires in the same way, or the motor will
+shake and get hot.
 
 **Left and right** are seen when you stand behind the trolley and look towards
 the front (the swivel wheels). If the wheels are wired the other way round, you
@@ -618,12 +625,14 @@ motors by typing keys in the terminal.
 > To stop everything at once, press the **space bar** in the terminal or the
 > **KEY** button on the Trolley board.
 
+Do the test in two parts: first **without** the motor battery (Part A), to check
+the board and the signals safely, then **with** the battery (Part B).
+
 **Steps:**
 
 1. Set `TROLLEY_TASK 3` in `select_task.h`. Build and flash the **Trolley board**
    (`Trolley_Receiver`). Open the terminal on the Trolley board.
-2. Connect the motor battery.
-3. Use the keys below to control the motors.
+2. Do Part A, then Part B (below the key list).
 
 | Key | What it does |
 |-----|--------------|
@@ -659,7 +668,56 @@ driver 2):
   diameter 250 mm).
 - `pulses` = how many Signal pulses have been counted since the start.
 
-**Do these checks in order:**
+### Part A — without the motor battery
+
+The drivers have no power, so the motors cannot move. You check that the
+Trolley board sends the right signals. You need the multimeter (DC volts, black
+probe on the Black Pill GND).
+
+**Before you start:** the motor battery is **disconnected**. Unplug the small
+control connector ("set": GND, VR, Z/F, Signal, EL) from **both** drivers, so the
+board does not feed power into a driver that is switched off. Measure on the
+Black Pill pins.
+
+| # | Do this | Expected |
+|---|---------|----------|
+| A1 | Power the board, press NRST | The Task 3 text with the pin list appears, then a status line twice per second with `EL STOP`, `tgt +0 out +0`, `0 rpm`. |
+| A2 | Measure PA5 and PA6 (EL) | **0 V** (stop) |
+| A3 | Press `e` | The terminal shows `EL RUN`. PA5 and PA6 = **3.3 V**. |
+| A4 | Press `d`, then `e` again | PA5 / PA6 go to 0 V, then back to 3.3 V. |
+| A5 | Measure PB10 and PB1 (Z/F) | One shows **0 V**, the other **3.3 V** (one wheel is inverted). |
+| A6 | Measure PA9 and PA8 (VR), press `+` twice (10 %), then `m` (30 %) | `out` rises slowly to `+100`, then `+300`. The meter shows about **0.3 V** at 10 % and **1.0 V** at 30 %. (The meter shows the average of the 10 kHz signal: % × 3.3 V.) |
+| A7 | Press `r` | `out` goes to 0, `(reversing)` shows for **3 seconds**, then `out` becomes `-300`. PB10 and PB1 have **swapped** (0 V ↔ 3.3 V). |
+| A8 | Press `f` | Same again: 3 seconds wait, then `+300`, and PB10 / PB1 swap back. |
+| A9 | Press space | `out` jumps to 0 at once, `EL STOP`, PA5 / PA6 = 0 V. Press `e`, `m`, then the **KEY** button: same result. |
+| A10 | Touch a jumper wire with a 1 kΩ resistor from PB2 to GND, then to 3V3, a few times. Do the same on PB0. | `pulses` of M1 (PB2) and then M2 (PB0) go up. (Each touch can count several pulses; that is fine.) |
+| A11 | Press `a` | The automatic test runs through all steps (wait 3 s before the reverse steps) and prints the table. All RPM are 0, because no motor is connected. |
+
+**Part A passes** if every line shows the expected result. If a pin does not
+change, check the pin in the table in [section 8.2](#82-the-trolley-board-trolley_receiver)
+and the solder joints on the Black Pill.
+
+### Part B — with the motor battery
+
+1. Press space. **Disconnect the board's power and the motor battery.** Plug the
+   control connectors back into both drivers. Check that the wheels are off the
+   ground.
+2. If you have not done it yet: do the safety checks in
+   [section 8.3](#83-safety-checks-before-you-power-the-motors) (Signal voltage,
+   battery voltage).
+3. Power the board (Task 3 runs, `EL STOP`), then connect the motor battery.
+   → **The wheels must not move.** If one moves, press space and disconnect the
+   battery.
+4. Turn one wheel **exactly one full turn by hand**. The `pulses` number should go
+   up by about **75** (our motors have 25 pole pairs; the driver gives 3 pulses
+   per pole pair). Do the same with the other wheel.
+5. Press `1` (driver 1 only), `e`, then `+` twice (10 %). → The left wheel turns
+   **smoothly and quietly**. If it shakes, buzzes or jerks, press space at once,
+   disconnect the battery and check the motor wires (thick and thin, see
+   [section 8.2](#82-the-trolley-board-trolley_receiver)). Press space, then do the
+   same with `2` (driver 2, right wheel). Then press `3` (both).
+
+Then do these checks in order:
 
 1. Press `e`, then press `+` a few times. → The motors start. The RPM goes up each
    time.
@@ -675,10 +733,6 @@ driver 2):
    +10, +20, +30, 0, −10, −20, −30 and 0 %, 3 seconds each, and prints a table
    at the end. (Before −10 % it first waits until the wheels have stopped, so
    that step takes a few seconds longer.)
-6. With the motors stopped (`EL STOP`) and the battery connected, turn one wheel
-   **exactly one full turn by hand**. The `pulses` number should go up by about
-   **75** (our motors have 25 pole pairs; the driver gives 3 pulses per pole
-   pair).
 
 **What speeds to expect (rough guide, wheels in the air, full battery):** the
 motor seller lists 26 km/h as the top speed, about 550 rpm. The speed rises
@@ -695,6 +749,9 @@ similar numbers, and forward and reverse are similar.
 
 **Pass if:**
 
+- [ ] Part A: every signal on the board is as expected.
+- [ ] One wheel turn by hand gives about 75 pulses on each motor.
+- [ ] Both motors run smoothly and quietly.
 - [ ] Each motor starts with `e` and stops with `d`.
 - [ ] The RPM goes up when the speed goes up.
 - [ ] `r` makes the motor turn the other way, after stopping first.
@@ -709,7 +766,9 @@ similar numbers, and forward and reverse are similar.
   `Trolley_Receiver/Core/Inc/board_config.h` and change `MOTOR1_DIR_INVERT` (for
   driver 1) or `MOTOR2_DIR_INVERT` (for driver 2): `0` becomes `1`, or `1`
   becomes `0`. (The two motors face opposite ways on the trolley, so normally one
-  of them is inverted. That is why `MOTOR2_DIR_INVERT` starts at `1`.)
+  of them is inverted. Because of the way our motor wires are connected, that is
+  driver 1: `MOTOR1_DIR_INVERT` starts at `1`, `MOTOR2_DIR_INVERT` at `0`.)
+  Change the setting, not the wires.
 - **The motor runs when it should be off, and stops when it should run:** change
   `MOTOR_EL_RUN_LEVEL` from `1` to `0`.
 - **One full wheel turn is not 75 pulses:** set `MOTOR_SIGNAL_PULSES_PER_REV` in
@@ -912,7 +971,7 @@ After changing a setting, **build and flash** that board again.
 | Choose how steering works when reversing | `Trolley_Transmitter/Core/Inc/app_config.h` | `REVERSE_STEERING_LIKE_CAR` (1, see below) |
 | Use a different joystick layout | `Trolley_Transmitter/Core/Inc/app_config.h` | `DRIVE_MODE` (see below) |
 | Fix a joystick direction | `Trolley_Transmitter/Core/Inc/board_config.h` | `JOY1_X_INVERT` … `JOY2_Y_INVERT` |
-| Fix a wheel direction | `Trolley_Receiver/Core/Inc/board_config.h` | `MOTOR1_DIR_INVERT` (0), `MOTOR2_DIR_INVERT` (1) |
+| Fix a wheel direction | `Trolley_Receiver/Core/Inc/board_config.h` | `MOTOR1_DIR_INVERT` (1), `MOTOR2_DIR_INVERT` (0) |
 | Swap the left and right wheel | `Trolley_Receiver/Core/Inc/board_config.h` | `MOTOR_LEFT_DRIVER` (1) |
 | Change the radio channel | `Common/Inc/radio_config.h` | `RADIO_CHANNEL` (76) — **flash both boards** |
 | Change the radio power | `Common/Inc/radio_config.h` | `RADIO_PA_LEVEL_DBM` (0) — **flash both boards** |

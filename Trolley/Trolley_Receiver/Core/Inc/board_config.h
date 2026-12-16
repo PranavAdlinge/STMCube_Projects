@@ -85,6 +85,13 @@ extern "C" {
  *    hall            : GND, Hc, Hb, Ha, 5V            (to the motor's thin wires)
  *    power / motor   : P+, P-, MC, MB, MA             (battery, motor phases)
  *
+ *  Motor wires as connected on our trolley (both drivers the same):
+ *    thick: MA = blue,  MB = green, MC = yellow
+ *    hall : Ha = blue,  Hb = green, Hc = yellow   (5V = red, GND = black)
+ *  Blue and yellow are swapped on BOTH connectors compared with colour order
+ *  (yellow = A). This runs just as smoothly, but each motor turns the other
+ *  way; MOTOR1/2_DIR_INVERT in section 6 take this into account.
+ *
  *  Driver data (Juyi manual, Robu quote for this board):
  *    supply 15..36 V DC (Juyi: 12..36 V), 15 A continuous, 16 A max.
  *    EL : high or open = RUN,     GND = STOP     -> MOTOR_EL_RUN_LEVEL 1
@@ -156,10 +163,14 @@ extern "C" {
 
 /* Direction per driver: 1 swaps forward / reverse for that driver.
    On a trolley the two wheels face opposite ways, so usually ONE of them is
-   inverted. Check in Task 3: "f" must roll the trolley FORWARD with each motor.
+   inverted. Our motors are wired with blue and yellow swapped on both
+   connectors (see section 4), which turns both motors the other way, so
+   driver 1 is inverted here instead of driver 2.
+   Check in Task 3: "f" must roll the trolley FORWARD with each motor; if a
+   wheel turns the wrong way, change its value (0 <-> 1). Allowed: 0 or 1.
  */
-#define MOTOR1_DIR_INVERT       0
-#define MOTOR2_DIR_INVERT       1
+#define MOTOR1_DIR_INVERT       1
+#define MOTOR2_DIR_INVERT       0
 
 /* Speed pulses per wheel revolution on the Signal output, used to show RPM.
    JYQD: 3 pulses per pole pair per revolution. Our motors (Robokits
