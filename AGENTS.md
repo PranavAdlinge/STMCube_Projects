@@ -109,7 +109,8 @@ Two boards, so two STM32CubeIDE projects in `Trolley/`, plus shared code:
   Z/F high/open = forward, VR PWM 1–20 kHz) and two Robokits RKI-9013 hub motors (36 V,
   350 W, 25 pole pairs -> `MOTOR_SIGNAL_PULSES_PER_REV` 75, wheel ~250 mm ->
   `WHEEL_DIAMETER_MM`). The receiver only reverses a wheel once its Signal pulses have stopped
-  (`MOTOR_REVERSE_DELAY_MS`, capped by `MOTOR_REVERSE_MAX_WAIT_MS`).
+  (`MOTOR_REVERSE_DELAY_MS` 3000, capped by `MOTOR_REVERSE_MAX_WAIT_MS` 6000). Task 3 is
+  limited to `TASK3_MAX_PERCENT` 30; the trolley (`MOTOR_MAX_SPEED_PERCENT`) stays at 100.
 - Drive layout: two motor wheels (left = driver 1, right = driver 2 by default) and free
   swivel wheels at the front, so steering is differential (wheel speed difference). The
   joystick → wheel mixing is in `Trolley_Transmitter/Core/Src/remote.c`; its options

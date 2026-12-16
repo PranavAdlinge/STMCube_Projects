@@ -54,14 +54,20 @@ static int32_t  s_speed_pct;           /* 0..TASK3_MAX_PERCENT          */
 static bool     s_forward = true;
 static uint32_t s_last_print;
 
-/* automatic test */
-static const int8_t s_auto_steps[] = { 20, 40, 60, 0, -20, -40, -60, 0 };
+/* automatic test: speeds in thirds of TASK3_MAX_PERCENT (30 % -> 10, 20, 30) */
+static const int8_t s_auto_steps[] = { 1, 2, 3, 0, -1, -2, -3, 0 };
 #define AUTO_STEP_COUNT  ((int)(sizeof(s_auto_steps) / sizeof(s_auto_steps[0])))
 static int      s_auto_index = -1;     /* -1 = not running */
 static uint32_t s_auto_step_start;
 static uint32_t s_auto_rpm[AUTO_STEP_COUNT][MOTOR_COUNT];
 static uint32_t s_auto_hz[AUTO_STEP_COUNT][MOTOR_COUNT];
 static uint32_t s_auto_kmh10[AUTO_STEP_COUNT][MOTOR_COUNT];
+
+/* Speed of automatic test step i, in %. */
+static int32_t auto_pct(int i)
+{
+  return ((int32_t)s_auto_steps[i] * TASK3_MAX_PERCENT) / 3;
+}
 
 static bool selected(MotorId m)
 {
@@ -140,7 +146,7 @@ static void auto_start(void)
   set_enabled(true);
   s_auto_index = 0;
   s_auto_step_start = HAL_GetTick();
-  int32_t p = clamp_pct(s_auto_steps[0]);
+  int32_t p = clamp_pct(auto_pct(0));
   s_forward = (p >= 0);
   s_speed_pct = (p >= 0) ? p : -p;
   apply();
@@ -153,7 +159,7 @@ static void auto_finish(void)
   for (int s = 0; s < AUTO_STEP_COUNT; s++)
   {
     printf("  %d     %+4d %%   | %6lu  %6lu  %4lu.%lu   | %6lu  %6lu  %4lu.%lu\n", s + 1,
-           (int)clamp_pct(s_auto_steps[s]),
+           (int)clamp_pct(auto_pct(s)),
            (unsigned long)s_auto_hz[s][0], (unsigned long)s_auto_rpm[s][0],
            (unsigned long)(s_auto_kmh10[s][0] / 10u), (unsigned long)(s_auto_kmh10[s][0] % 10u),
            (unsigned long)s_auto_hz[s][1], (unsigned long)s_auto_rpm[s][1],
@@ -168,6 +174,15 @@ static void auto_finish(void)
 
 static void auto_run(uint32_t now)
 {
+  /* a step only starts counting once a direction change has finished */
+  for (int i = 0; i < (int)MOTOR_COUNT; i++)
+  {
+    if (selected((MotorId)i) && Motor_IsWaitingToReverse((MotorId)i))
+    {
+      s_auto_step_start = now;
+      return;
+    }
+  }
   if ((now - s_auto_step_start) < TASK3_AUTO_STEP_MS)
   {
     return;
@@ -180,7 +195,7 @@ static void auto_run(uint32_t now)
     s_auto_kmh10[s_auto_index][i] = Motor_GetSpeedKmh10((MotorId)i);
   }
   printf("  step %d (%+d %%) done: M1 %lu rpm, M2 %lu rpm\n", s_auto_index + 1,
-         (int)clamp_pct(s_auto_steps[s_auto_index]),
+         (int)clamp_pct(auto_pct(s_auto_index)),
          (unsigned long)s_auto_rpm[s_auto_index][0], (unsigned long)s_auto_rpm[s_auto_index][1]);
 
   s_auto_index++;
@@ -190,7 +205,7 @@ static void auto_run(uint32_t now)
     return;
   }
   s_auto_step_start = now;
-  int32_t p = clamp_pct(s_auto_steps[s_auto_index]);
+  int32_t p = clamp_pct(auto_pct(s_auto_index));
   if (p != 0) s_forward = (p > 0);
   s_speed_pct = (p >= 0) ? p : -p;
   apply();

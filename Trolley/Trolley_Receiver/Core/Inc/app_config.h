@@ -34,8 +34,8 @@
 #define MOTOR_MAX_SPEED_PERCENT 100
 #define MOTOR_ACCEL_PER_S       800
 #define MOTOR_DECEL_PER_S       2000
-#define MOTOR_REVERSE_DELAY_MS  500
-#define MOTOR_REVERSE_MAX_WAIT_MS 3000
+#define MOTOR_REVERSE_DELAY_MS  3000
+#define MOTOR_REVERSE_MAX_WAIT_MS 6000
 #define MOTOR_UPDATE_PERIOD_MS  10      /* ramp step interval */
 
 /* ============================================================================
@@ -43,10 +43,14 @@
  * ============================================================================
  *  Lift the wheels off the ground before testing!
  *  TASK3_MAX_PERCENT : highest speed the test allows (the 'm' key; '+' stops there).
+ *                      The automatic test ('a') runs at 1/3, 2/3 and all of it.
+ *                      Only Task 3 uses it; the trolley itself (Task 5) is
+ *                      limited by MOTOR_MAX_SPEED_PERCENT.
  *  TASK3_STEP_PERCENT: change per '+' / '-' key press.
- *  TASK3_AUTO_STEP_MS: how long each step of the automatic test ('a') lasts.
+ *  TASK3_AUTO_STEP_MS: how long each step of the automatic test ('a') lasts
+ *                      (counted after any wait for a direction change).
  */
-#define TASK3_MAX_PERCENT       60
+#define TASK3_MAX_PERCENT       30
 #define TASK3_STEP_PERCENT      5
 #define TASK3_AUTO_STEP_MS      3000
 #define TASK3_PRINT_PERIOD_MS   500

@@ -120,8 +120,8 @@ You can change both rules, and the steering strength, in the settings
   arm it with a button, and only with both sticks released.
 - If the radio signal is lost for 0.3 seconds, the trolley **stops by itself**.
 - Speed changes are smooth. A wheel never jumps straight from forward to
-  backward: it slows to 0, waits until the wheel has stopped turning, then
-  turns the other way.
+  backward: it slows to 0, waits until the wheel has stopped turning (at least
+  3 seconds), then turns the other way.
 - The **KEY** button on the Trolley board is an **emergency stop**.
 
 Details are in [Task 5](#14-task-5--the-complete-trolley).
@@ -612,7 +612,9 @@ change direction, and measure how fast each wheel turns.
 motors by typing keys in the terminal.
 
 > ⚠️ **Lift the trolley so the wheels do not touch the ground.**
-> In this task the speed can never go above **60 %**.
+> In this task the speed can never go above **30 %** (about 8 km/h). This limit is
+> only for Task 3 (`TASK3_MAX_PERCENT`); the trolley itself in Task 5 is not
+> limited by it.
 > To stop everything at once, press the **space bar** in the terminal or the
 > **KEY** button on the Trolley board.
 
@@ -633,10 +635,10 @@ motors by typing keys in the terminal.
 | `+` | Faster (+5 %) |
 | `-` | Slower (−5 %) |
 | `0` | Speed to 0 |
-| `m` | Speed to the test maximum (60 %) |
+| `m` | Speed to the test maximum (30 %) |
 | `f` | Direction forward |
 | `r` | Direction reverse |
-| `a` | Run the automatic test (about 24 seconds) |
+| `a` | Run the automatic test (about 40 seconds) |
 | space or `x` | **STOP everything now** |
 | `h` | Show the key list |
 
@@ -664,13 +666,15 @@ driver 2):
 2. Press `d` while the motors run. → The motors stop, even though a speed is still
    set. (This tests the on/off wire, EL.) Press `e` to start again.
 3. Press `r`. → The motors slow down to 0, wait until the wheels have stopped
-   turning (`(reversing)` is shown meanwhile), then run the other way.
+   turning plus 3 seconds (`(reversing)` is shown meanwhile), then run the other
+   way.
 4. Press `f`. Look at each wheel: it must turn the way that would move the trolley
    **forward** (towards the swivel wheels). If a wheel turns the wrong way, see
    the fix below.
 5. Press space to stop. Press `a` for the automatic test. It runs the motors at
-   +20, +40, +60, 0, −20, −40, −60 and 0 %, 3 seconds each, and prints a table
-   at the end.
+   +10, +20, +30, 0, −10, −20, −30 and 0 %, 3 seconds each, and prints a table
+   at the end. (Before −10 % it first waits until the wheels have stopped, so
+   that step takes a few seconds longer.)
 6. With the motors stopped (`EL STOP`) and the battery connected, turn one wheel
    **exactly one full turn by hand**. The `pulses` number should go up by about
    **75** (our motors have 25 pole pairs; the driver gives 3 pulses per pole
@@ -682,9 +686,9 @@ roughly in step with the percentage:
 
 | Speed setting | About | About |
 |---------------|-------|-------|
+| 10 % | 55 rpm | 2.5 km/h |
 | 20 % | 110 rpm | 5 km/h |
-| 40 % | 220 rpm | 10 km/h |
-| 60 % | 330 rpm | 16 km/h |
+| 30 % | 165 rpm | 8 km/h |
 
 The exact numbers depend on the battery voltage. What matters: both motors give
 similar numbers, and forward and reverse are similar.
@@ -710,7 +714,7 @@ similar numbers, and forward and reverse are similar.
   `MOTOR_EL_RUN_LEVEL` from `1` to `0`.
 - **One full wheel turn is not 75 pulses:** set `MOTOR_SIGNAL_PULSES_PER_REV` in
   `board_config.h` to the number you counted, so the RPM and km/h are correct.
-- **`(reversing)` stays on for 3 seconds every time:** the board keeps seeing
+- **`(reversing)` stays on for 6 seconds every time:** the board keeps seeing
   speed pulses while the wheel is still. Check the Signal wire and its GND.
 - **Motor does not start, or never reaches the expected speed:** see the notes on
   EL and VR in `board_config.h`, sections 4 and 5 (the driver may need 5 V
@@ -836,8 +840,8 @@ and that the radio is reliable.
 - Speed changes are smooth: 0 to full speed takes about 1.25 seconds, and stopping
   from full speed takes about 0.5 seconds.
 - Before a wheel changes direction, it slows to 0 and waits until the wheel has
-  really stopped: no speed pulses for half a second (at most 3 seconds, for
-  example on a slope). The hub motors are heavy and keep rolling, and reversing
+  really stopped: 3 seconds at speed 0 with no speed pulses (at most 6 seconds,
+  for example on a slope). The hub motors are heavy and keep rolling, and reversing
   a spinning motor can damage the driver.
 - **Failsafe:** if the Trolley board gets no command for 0.3 seconds (Remote off,
   too far away, flat battery), the motors stop.
@@ -899,6 +903,8 @@ After changing a setting, **build and flash** that board again.
 | Make the trolley slower overall | `Trolley_Receiver/Core/Inc/app_config.h` | `MOTOR_MAX_SPEED_PERCENT` (100) |
 | Make starting gentler | `Trolley_Receiver/Core/Inc/app_config.h` | `MOTOR_ACCEL_PER_S` (800; smaller = gentler) |
 | Make stopping gentler | `Trolley_Receiver/Core/Inc/app_config.h` | `MOTOR_DECEL_PER_S` (2000; smaller = gentler) |
+| Change the wait before a wheel changes direction | `Trolley_Receiver/Core/Inc/app_config.h` | `MOTOR_REVERSE_DELAY_MS` (3000), `MOTOR_REVERSE_MAX_WAIT_MS` (6000) |
+| Change the Task 3 speed limit | `Trolley_Receiver/Core/Inc/app_config.h` | `TASK3_MAX_PERCENT` (30) |
 | Correct the RPM / km/h shown | `Trolley_Receiver/Core/Inc/board_config.h` | `MOTOR_SIGNAL_PULSES_PER_REV` (75), `WHEEL_DIAMETER_MM` (250) |
 | Change the gear speeds | `Trolley_Transmitter/Core/Inc/app_config.h` | `GEAR_LOW_PERCENT` (40), `GEAR_HIGH_PERCENT` (100) |
 | Make steering softer or stronger (also the speed of turning on the spot) | `Trolley_Transmitter/Core/Inc/app_config.h` | `STEERING_PERCENT` (60) |
