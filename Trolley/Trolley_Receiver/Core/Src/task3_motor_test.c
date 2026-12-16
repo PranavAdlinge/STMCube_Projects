@@ -8,7 +8,7 @@
   *
   *  Tests: enable / disable (EL), speed variation (PWM on VR), direction
   *  (Z/F), and the response of the motor, measured from the driver's
-  *  Signal output (pulses -> Hz -> RPM).
+  *  Signal output (pulses -> Hz -> RPM -> wheel km/h).
   *
   *  Keys
   *    1 / 2 / 3   select motor driver 1, driver 2, or both (default: both)
@@ -25,7 +25,8 @@
   *  What to check:
   *    - 'e' then '+': motor starts, RPM rises with every '+'
   *    - 'd' while running: motor stops even though the PWM is still on
-  *    - 'r': motor slows to 0, pauses, then runs the other way
+  *    - 'r': motor slows to 0, waits until the wheel has stopped, then runs
+  *      the other way
   *    - with 'f' each wheel must roll the trolley FORWARD; if one does not,
   *      set MOTORx_DIR_INVERT for it in board_config.h
   *    - turn a wheel one full turn by hand (driver powered, EL = STOP): the
@@ -60,6 +61,7 @@ static int      s_auto_index = -1;     /* -1 = not running */
 static uint32_t s_auto_step_start;
 static uint32_t s_auto_rpm[AUTO_STEP_COUNT][MOTOR_COUNT];
 static uint32_t s_auto_hz[AUTO_STEP_COUNT][MOTOR_COUNT];
+static uint32_t s_auto_kmh10[AUTO_STEP_COUNT][MOTOR_COUNT];
 
 static bool selected(MotorId m)
 {
@@ -117,12 +119,14 @@ static void print_status(void)
   for (int i = 0; i < (int)MOTOR_COUNT; i++)
   {
     MotorId m = (MotorId)i;
-    printf("%s%s EL %-4s tgt %+5d out %+5d%s | sig %4lu Hz %4lu rpm (pulses %lu)   ",
+    uint32_t kmh10 = Motor_GetSpeedKmh10(m);
+    printf("%s%s EL %-4s tgt %+5d out %+5d%s | sig %4lu Hz %4lu rpm %2lu.%lu km/h (pulses %lu)   ",
            selected(m) ? "*" : " ", Motor_Name(m),
            Motor_IsEnabled(m) ? "RUN" : "STOP",
            Motor_GetTarget(m), Motor_GetOutput(m),
            Motor_IsWaitingToReverse(m) ? " (reversing)" : "",
            (unsigned long)Motor_GetSignalHz(m), (unsigned long)Motor_GetRpm(m),
+           (unsigned long)(kmh10 / 10u), (unsigned long)(kmh10 % 10u),
            (unsigned long)Motor_GetPulseCount(m));
   }
   printf("\n");
@@ -145,12 +149,15 @@ static void auto_start(void)
 static void auto_finish(void)
 {
   printf("\n=== Automatic test result (speed measured at the end of each step) ===\n");
-  printf(" step  set speed |  M1 Hz   M1 rpm |  M2 Hz   M2 rpm\n");
+  printf(" step  set speed |  M1 Hz  M1 rpm  M1 km/h |  M2 Hz  M2 rpm  M2 km/h\n");
   for (int s = 0; s < AUTO_STEP_COUNT; s++)
   {
-    printf("  %d     %+4d %%   | %6lu   %6lu | %6lu   %6lu\n", s + 1, (int)clamp_pct(s_auto_steps[s]),
+    printf("  %d     %+4d %%   | %6lu  %6lu  %4lu.%lu   | %6lu  %6lu  %4lu.%lu\n", s + 1,
+           (int)clamp_pct(s_auto_steps[s]),
            (unsigned long)s_auto_hz[s][0], (unsigned long)s_auto_rpm[s][0],
-           (unsigned long)s_auto_hz[s][1], (unsigned long)s_auto_rpm[s][1]);
+           (unsigned long)(s_auto_kmh10[s][0] / 10u), (unsigned long)(s_auto_kmh10[s][0] % 10u),
+           (unsigned long)s_auto_hz[s][1], (unsigned long)s_auto_rpm[s][1],
+           (unsigned long)(s_auto_kmh10[s][1] / 10u), (unsigned long)(s_auto_kmh10[s][1] % 10u));
   }
   printf("Check: RPM rises with speed, is 0 at 0 %%, similar forward and reverse,\n");
   printf("and both drivers give similar values at the same speed.\n\n");
@@ -170,6 +177,7 @@ static void auto_run(uint32_t now)
   {
     s_auto_hz[s_auto_index][i]  = Motor_GetSignalHz((MotorId)i);
     s_auto_rpm[s_auto_index][i] = Motor_GetRpm((MotorId)i);
+    s_auto_kmh10[s_auto_index][i] = Motor_GetSpeedKmh10((MotorId)i);
   }
   printf("  step %d (%+d %%) done: M1 %lu rpm, M2 %lu rpm\n", s_auto_index + 1,
          (int)clamp_pct(s_auto_steps[s_auto_index]),
@@ -202,6 +210,8 @@ void Task_Init(void)
   printf("EL run level %d, Z/F forward level %d, PWM 10 kHz, ramp +%d/-%d per mille/s, reverse pause %d ms\n",
          MOTOR_EL_RUN_LEVEL, MOTOR_DIR_FORWARD_LEVEL, MOTOR_ACCEL_PER_S, MOTOR_DECEL_PER_S,
          MOTOR_REVERSE_DELAY_MS);
+  printf("Motor: %d Signal pulses per wheel turn, wheel %d mm (for rpm and km/h)\n",
+         MOTOR_SIGNAL_PULSES_PER_REV, WHEEL_DIAMETER_MM);
   print_help();
   s_last_print = HAL_GetTick();
 }

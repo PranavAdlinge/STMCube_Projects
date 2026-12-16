@@ -7,7 +7,8 @@
   *  Speeds are signed per mille: +1000 = 100 % forward, -1000 = 100 % reverse.
   *  Motor_SetTarget() only sets where to go; Motor_Update() (call it from the
   *  main loop) ramps the real output there with the limits of app_config.h,
-  *  and makes every direction change go through 0 + MOTOR_REVERSE_DELAY_MS.
+  *  and makes every direction change go through 0 and wait until the wheel
+  *  has stopped (MOTOR_REVERSE_DELAY_MS, MOTOR_REVERSE_MAX_WAIT_MS).
   *
   *  Pins and polarities: board_config.h. Ramps and limits: app_config.h.
   ******************************************************************************
@@ -63,6 +64,7 @@ void     Motor_Update(void);
 /* Speed feedback from the Signal output (updated every 0.5 s). */
 uint32_t Motor_GetSignalHz(MotorId m);
 uint32_t Motor_GetRpm(MotorId m);
+uint32_t Motor_GetSpeedKmh10(MotorId m);    /* wheel speed in 0.1 km/h (WHEEL_DIAMETER_MM) */
 uint32_t Motor_GetPulseCount(MotorId m);    /* total since start */
 
 const char *Motor_Name(MotorId m);          /* "M1" / "M2" */

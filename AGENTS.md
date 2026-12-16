@@ -105,6 +105,11 @@ Two boards, so two STM32CubeIDE projects in `Trolley/`, plus shared code:
 - Motor EL / Z/F / Signal are plain GPIO. The Signal EXTI handlers are defined in
   `Trolley_Receiver/Core/Src/motor.c`, with names derived from the pin numbers. Do not
   also enable those EXTI lines in the `.ioc`.
+- Motor hardware: two JYQD_V7.3E2 drivers (15–36 V DC, 15 A continuous; EL high/open = run,
+  Z/F high/open = forward, VR PWM 1–20 kHz) and two Robokits RKI-9013 hub motors (36 V,
+  350 W, 25 pole pairs -> `MOTOR_SIGNAL_PULSES_PER_REV` 75, wheel ~250 mm ->
+  `WHEEL_DIAMETER_MM`). The receiver only reverses a wheel once its Signal pulses have stopped
+  (`MOTOR_REVERSE_DELAY_MS`, capped by `MOTOR_REVERSE_MAX_WAIT_MS`).
 - Drive layout: two motor wheels (left = driver 1, right = driver 2 by default) and free
   swivel wheels at the front, so steering is differential (wheel speed difference). The
   joystick → wheel mixing is in `Trolley_Transmitter/Core/Src/remote.c`; its options

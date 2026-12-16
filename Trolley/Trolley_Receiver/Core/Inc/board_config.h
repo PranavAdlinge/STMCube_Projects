@@ -80,8 +80,16 @@ extern "C" {
  *    VR      (speed in) PA9 = TIM1_CH2   PA8 = TIM1_CH1   <- set in .ioc, see 5.
  *    GND                GND              GND   (GND MUST be shared!)
  *
- *  Driver logic (JYQD manuals): EL high or open = RUN, EL to GND = STOP;
- *  Z/F high or open = one direction, Z/F to GND = the other.
+ *  Driver pads, left to right, with the three big capacitors at the top:
+ *    control ("set") : GND, VR, Z/F, Signal, EL, 5V   (driver 5V: leave free)
+ *    hall            : GND, Hc, Hb, Ha, 5V            (to the motor's thin wires)
+ *    power / motor   : P+, P-, MC, MB, MA             (battery, motor phases)
+ *
+ *  Driver data (Juyi manual, Robu quote for this board):
+ *    supply 15..36 V DC (Juyi: 12..36 V), 15 A continuous, 16 A max.
+ *    EL : high or open = RUN,     GND = STOP     -> MOTOR_EL_RUN_LEVEL 1
+ *    Z/F: high or open = forward, GND = reverse  -> MOTOR_DIR_FORWARD_LEVEL 1
+ *    VR : 0.1..5 V analog, or PWM 1..20 kHz, duty 0..100 %   (see 5.)
  *  If your driver behaves the other way round, flip the level here.
  *
  *  SIGNAL pins: speed pulses from the driver (counted with interrupts).
@@ -121,7 +129,8 @@ extern "C" {
  *  5. MOTOR SPEED PWM   (TIM1 -> set in Trolley_Receiver.ioc)
  * ============================================================================
  *  TIM1, 10 kHz (84 MHz / 8400), duty 0..100 % = speed 0..100 %.
- *  The JYQD accepts PWM of 1..20 kHz, 2.5..5 V amplitude on VR.
+ *  The JYQD accepts PWM of 1..20 kHz on VR (one supplier states 5 V
+ *  amplitude). 10 kHz is in that range.
  *
  *  If the motors never reach full speed (the driver may read VR as 0..5 V,
  *  and this board outputs 3.3 V): in Trolley_Receiver.ioc set PA8 and PA9
@@ -153,10 +162,17 @@ extern "C" {
 #define MOTOR2_DIR_INVERT       1
 
 /* Speed pulses per wheel revolution on the Signal output, used to show RPM.
-   JYQD: one pulse per Hall change = 3 x pole pairs per revolution (hub motor
-   with 15 pole pairs -> 45). Check: turn the wheel one full turn by hand in
-   Task 3 and read the pulse count. */
-#define MOTOR_SIGNAL_PULSES_PER_REV  45
+   JYQD: 3 pulses per pole pair per revolution. Our motors (Robokits
+   RKI-9013, 10 inch, 36 V, 350 W hub motor) have 25 pole pairs -> 75.
+   Check: turn the wheel one full turn by hand in Task 3 and read the pulse
+   count; if it is different, put the counted number here. */
+#define MOTOR_SIGNAL_PULSES_PER_REV  75
+
+/* Wheel diameter with the tyre, in mm, used to show km/h.
+   RKI-9013 with a 10 x 2.125 tyre: about 250 mm. To measure: roll the wheel
+   one full turn on the floor, measure the distance in mm, divide by 3.14.
+   Allowed 50..1000. */
+#define WHEEL_DIAMETER_MM            250
 
 /* ============================================================================
  *  7. SERIAL TERMINAL   (USART2 -> set in Trolley_Receiver.ioc)
@@ -257,6 +273,9 @@ extern "C" {
 #endif
 #if (MOTOR_SIGNAL_PULSES_PER_REV < 1)
 #error "board_config.h: MOTOR_SIGNAL_PULSES_PER_REV must be at least 1"
+#endif
+#if (WHEEL_DIAMETER_MM < 50) || (WHEEL_DIAMETER_MM > 1000)
+#error "board_config.h: WHEEL_DIAMETER_MM must be 50..1000"
 #endif
 #if (NRF_SPI_HALF_PERIOD_NS < 100) || (NRF_SPI_HALF_PERIOD_NS > 5000)
 #error "board_config.h: NRF_SPI_HALF_PERIOD_NS must be 100..5000"

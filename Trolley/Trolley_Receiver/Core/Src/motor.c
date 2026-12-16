@@ -42,6 +42,8 @@ typedef struct
   int32_t  target;           /* -1000..+1000                               */
   int32_t  output;           /* -1000..+1000, what the PWM shows now      */
   uint32_t zero_since;       /* when output last became 0                 */
+  uint32_t last_motion;      /* when the last Signal pulse was seen       */
+  uint32_t seen_pulses;      /* pulse count at that time                  */
   uint32_t hz;
   uint32_t window_start_count;
 } MotorState;
@@ -109,6 +111,13 @@ static void ramp(MotorId m, uint32_t now)
   int32_t out = s->output;
   int32_t tgt = s->target;
 
+  uint32_t pulses = s_pulses[m];
+  if (pulses != s->seen_pulses)
+  {
+    s->seen_pulses = pulses;    /* the wheel is turning */
+    s->last_motion = now;
+  }
+
   if ((out > 0 && tgt <= 0) || (out < 0 && tgt >= 0))
   {
     /* stopping, or the target is the other way: go to 0 first */
@@ -125,8 +134,13 @@ static void ramp(MotorId m, uint32_t now)
       bool want_forward = (tgt > 0);
       if (want_forward != s->forward)
       {
-        /* change Z/F only after resting at 0 long enough */
-        if ((now - s->zero_since) >= MOTOR_REVERSE_DELAY_MS)
+        /* Change Z/F only when the wheel has stopped: at 0 for
+           MOTOR_REVERSE_DELAY_MS and no Signal pulse for as long.
+           (Without Signal pulses this is just the time delay.) */
+        uint32_t at_zero   = now - s->zero_since;
+        bool     no_motion = (now - s->last_motion) >= MOTOR_REVERSE_DELAY_MS;
+        if (((at_zero >= MOTOR_REVERSE_DELAY_MS) && no_motion) ||
+            (at_zero >= MOTOR_REVERSE_MAX_WAIT_MS))
         {
           s->forward = want_forward;
           write_dir(m, s->forward);
@@ -174,6 +188,8 @@ void Motor_Init(void)
     s_st[i].target     = 0;
     s_st[i].output     = 0;
     s_st[i].zero_since = now;
+    s_st[i].last_motion = now;
+    s_st[i].seen_pulses = 0u;
     s_st[i].hz         = 0u;
     s_st[i].window_start_count = 0u;
     s_pulses[i]        = 0u;
@@ -302,6 +318,15 @@ uint32_t Motor_GetSignalHz(MotorId m)
 uint32_t Motor_GetRpm(MotorId m)
 {
   return (m < MOTOR_COUNT) ? (s_st[m].hz * 60u) / (uint32_t)MOTOR_SIGNAL_PULSES_PER_REV : 0u;
+}
+
+uint32_t Motor_GetSpeedKmh10(MotorId m)
+{
+  if (m >= MOTOR_COUNT) return 0u;
+  /* km/h = rpm x pi x diameter(m) x 60 / 1000, rpm = Hz x 60 / pulses per rev
+     -> km/h x 10 = Hz x diameter(mm) x 0.113097 / pulses per rev */
+  uint64_t v = (uint64_t)s_st[m].hz * (uint64_t)WHEEL_DIAMETER_MM * 113097u;
+  return (uint32_t)(v / ((uint64_t)MOTOR_SIGNAL_PULSES_PER_REV * 1000000u));
 }
 
 uint32_t Motor_GetPulseCount(MotorId m)

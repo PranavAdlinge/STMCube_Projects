@@ -58,6 +58,8 @@ to know if it worked.
 - **The motor drivers** (model JYQD_V7.3E2) are the power boards between the
   battery and the motors. The Trolley board gives each driver four small signals:
   on/off, direction, speed, and it reads back a speed signal.
+- **The motors** are two Robokits RKI-9013 hub motors: the motor is inside the
+  wheel (10 inch wheel, 36 V, 350 W each, with hall sensors).
 
 Both boards are the same type: **STM32F401CCU6 "Black Pill"**.
 
@@ -118,7 +120,8 @@ You can change both rules, and the steering strength, in the settings
   arm it with a button, and only with both sticks released.
 - If the radio signal is lost for 0.3 seconds, the trolley **stops by itself**.
 - Speed changes are smooth. A wheel never jumps straight from forward to
-  backward: it slows to 0, waits half a second, then turns the other way.
+  backward: it slows to 0, waits until the wheel has stopped turning, then
+  turns the other way.
 - The **KEY** button on the Trolley board is an **emergency stop**.
 
 Details are in [Task 5](#14-task-5--the-complete-trolley).
@@ -400,6 +403,15 @@ If they are not connected, the motors will not work correctly.
 | Emergency stop button | — | PA0 (the **KEY** button on the board) |
 | Status light | — | PC13 (the LED on the board) |
 
+**Pads on each motor driver (JYQD_V7.3E2)**, read from left to right with the
+three big capacitors at the top:
+
+| Pad group | Pads, left to right | Connect to |
+|-----------|---------------------|------------|
+| Control (small, bottom right, marked "set") | GND, VR, Z/F, Signal, EL, 5V | GND, VR, Z/F, Signal and EL as in the table above. **Leave 5V free.** |
+| Hall (small, bottom left) | GND, Hc, Hb, Ha, 5V | The thin hall-sensor wires of the motor |
+| Power and motor (big, top) | P+, P−, MC, MB, MA | P+ / P− = motor battery + / −. MC / MB / MA = the three thick motor wires |
+
 **Left and right** are seen when you stand behind the trolley and look towards
 the front (the swivel wheels). If the wheels are wired the other way round, you
 do not need to move wires: change one setting (see
@@ -418,6 +430,15 @@ do not need to move wires: change one setting (see
    is not connected to anything. The code switches EL to STOP as soon as the board
    starts. To keep the motors stopped even while the board is being flashed, add a
    10 kΩ resistor from each EL pin (PA5 and PA6) to GND.
+4. **Battery voltage.** The driver is rated for **15 to 36 V**. Measure the motor
+   battery when it is **fully charged**: it must not be above 36 V. Careful: a
+   "36 V" lithium battery (10 cells) is about **42 V** when full, and a "36 V"
+   lead-acid battery (3 × 12 V) is about 38 V. Both are above the driver rating.
+   Ask the driver supplier before using such a battery.
+5. **Heatsink.** Our motors are 350 W each. The driver maker allows running
+   without a heatsink only for motors below 100 W. Task 3 (wheels in the air) uses
+   little power, but fit a heatsink and give the drivers air before Task 5
+   (driving on the ground).
 4. **Radio power.** If the radio stops working when the motors start, add a 100 µF
    capacitor across VCC and GND of the radio adapter.
 
@@ -623,7 +644,7 @@ Twice per second the board prints one line with both motors (driver 1, then
 driver 2):
 
 ```
-*M1 EL RUN  tgt  +300 out  +300 | sig  135 Hz  180 rpm (pulses 5120)   *M2 EL RUN  tgt  +300 out  +300 | sig  133 Hz  177 rpm (pulses 5046)
+*M1 EL RUN  tgt  +300 out  +300 | sig  206 Hz  164 rpm  7.7 km/h (pulses 5120)   *M2 EL RUN  tgt  +300 out  +300 | sig  203 Hz  162 rpm  7.6 km/h (pulses 5046)
 ```
 
 - `*` = this motor is selected.
@@ -631,7 +652,9 @@ driver 2):
 - `tgt` = the speed you asked for. `out` = the speed sent to the driver right now.
   `out` moves slowly towards `tgt`, so the motor does not jerk.
   Both are in ‰: `+300` = 30 % forward, `-300` = 30 % reverse.
-- `rpm` = the measured speed of the wheel.
+- `rpm` = the measured speed of the wheel (turns per minute).
+- `km/h` = the same speed as the trolley would drive on the ground (wheel
+  diameter 250 mm).
 - `pulses` = how many Signal pulses have been counted since the start.
 
 **Do these checks in order:**
@@ -640,8 +663,8 @@ driver 2):
    time.
 2. Press `d` while the motors run. → The motors stop, even though a speed is still
    set. (This tests the on/off wire, EL.) Press `e` to start again.
-3. Press `r`. → The motors slow down to 0, wait half a second, then run the other
-   way.
+3. Press `r`. → The motors slow down to 0, wait until the wheels have stopped
+   turning (`(reversing)` is shown meanwhile), then run the other way.
 4. Press `f`. Look at each wheel: it must turn the way that would move the trolley
    **forward** (towards the swivel wheels). If a wheel turns the wrong way, see
    the fix below.
@@ -650,7 +673,21 @@ driver 2):
    at the end.
 6. With the motors stopped (`EL STOP`) and the battery connected, turn one wheel
    **exactly one full turn by hand**. The `pulses` number should go up by about
-   **45**.
+   **75** (our motors have 25 pole pairs; the driver gives 3 pulses per pole
+   pair).
+
+**What speeds to expect (rough guide, wheels in the air, full battery):** the
+motor seller lists 26 km/h as the top speed, about 550 rpm. The speed rises
+roughly in step with the percentage:
+
+| Speed setting | About | About |
+|---------------|-------|-------|
+| 20 % | 110 rpm | 5 km/h |
+| 40 % | 220 rpm | 10 km/h |
+| 60 % | 330 rpm | 16 km/h |
+
+The exact numbers depend on the battery voltage. What matters: both motors give
+similar numbers, and forward and reverse are similar.
 
 **Pass if:**
 
@@ -671,11 +708,16 @@ driver 2):
   of them is inverted. That is why `MOTOR2_DIR_INVERT` starts at `1`.)
 - **The motor runs when it should be off, and stops when it should run:** change
   `MOTOR_EL_RUN_LEVEL` from `1` to `0`.
-- **One full wheel turn is not 45 pulses:** set `MOTOR_SIGNAL_PULSES_PER_REV` to
-  the number you counted, so the RPM is correct.
+- **One full wheel turn is not 75 pulses:** set `MOTOR_SIGNAL_PULSES_PER_REV` in
+  `board_config.h` to the number you counted, so the RPM and km/h are correct.
+- **`(reversing)` stays on for 3 seconds every time:** the board keeps seeing
+  speed pulses while the wheel is still. Check the Signal wire and its GND.
+- **Motor does not start, or never reaches the expected speed:** see the notes on
+  EL and VR in `board_config.h`, sections 4 and 5 (the driver may need 5 V
+  signals).
 
-**Write down for the report:** the automatic test table (speed vs RPM for both
-motors).
+**Write down for the report:** the automatic test table (speed vs RPM and km/h
+for both motors), and the pulse count for one wheel turn.
 
 ---
 
@@ -793,8 +835,10 @@ and that the radio is reliable.
   released.
 - Speed changes are smooth: 0 to full speed takes about 1.25 seconds, and stopping
   from full speed takes about 0.5 seconds.
-- Before a wheel changes direction, it always stops and waits half a second.
-  (This protects the motor drivers.)
+- Before a wheel changes direction, it slows to 0 and waits until the wheel has
+  really stopped: no speed pulses for half a second (at most 3 seconds, for
+  example on a slope). The hub motors are heavy and keep rolling, and reversing
+  a spinning motor can damage the driver.
 - **Failsafe:** if the Trolley board gets no command for 0.3 seconds (Remote off,
   too far away, flat battery), the motors stop.
 - If the Remote gets no answer from the trolley for more than 1 second, it
@@ -855,6 +899,7 @@ After changing a setting, **build and flash** that board again.
 | Make the trolley slower overall | `Trolley_Receiver/Core/Inc/app_config.h` | `MOTOR_MAX_SPEED_PERCENT` (100) |
 | Make starting gentler | `Trolley_Receiver/Core/Inc/app_config.h` | `MOTOR_ACCEL_PER_S` (800; smaller = gentler) |
 | Make stopping gentler | `Trolley_Receiver/Core/Inc/app_config.h` | `MOTOR_DECEL_PER_S` (2000; smaller = gentler) |
+| Correct the RPM / km/h shown | `Trolley_Receiver/Core/Inc/board_config.h` | `MOTOR_SIGNAL_PULSES_PER_REV` (75), `WHEEL_DIAMETER_MM` (250) |
 | Change the gear speeds | `Trolley_Transmitter/Core/Inc/app_config.h` | `GEAR_LOW_PERCENT` (40), `GEAR_HIGH_PERCENT` (100) |
 | Make steering softer or stronger (also the speed of turning on the spot) | `Trolley_Transmitter/Core/Inc/app_config.h` | `STEERING_PERCENT` (60) |
 | Choose when the trolley may turn on the spot | `Trolley_Transmitter/Core/Inc/app_config.h` | `SPIN_ON_SPOT` (`SPIN_ONLY_WHEN_STOPPED`, see below) |
@@ -873,8 +918,8 @@ After changing a setting, **build and flash** that board again.
 - `SPIN_NEVER`: the trolley never turns on the spot. With joystick 1 released,
   steering does nothing.
 - `SPIN_ANY_TIME`: a hard turn at low speed may run the inside wheel backwards.
-  Because a wheel must stop and wait half a second before changing direction,
-  this can feel jerky.
+  Because a wheel must stop completely before changing direction, this can feel
+  jerky.
 
 **Steering when reversing (`REVERSE_STEERING_LIKE_CAR`):**
 

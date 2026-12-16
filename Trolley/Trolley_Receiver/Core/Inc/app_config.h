@@ -24,13 +24,18 @@
  *                            (1000 = 0 -> 100 % in 1 s). Lower = gentler start.
  *  MOTOR_DECEL_PER_S       : how fast the speed may fall (braking / stopping).
  *  MOTOR_REVERSE_DELAY_MS  : before changing direction the motor is ramped to 0
- *                            and held there this long, so the driver never
- *                            reverses a spinning motor.
+ *                            and the wheel must have stopped turning: no speed
+ *                            pulse (Signal) for this long. The heavy hub motors
+ *                            (about 3 kg each) keep rolling after the PWM is 0,
+ *                            and the driver must not reverse a spinning motor.
+ *  MOTOR_REVERSE_MAX_WAIT_MS: if the wheel still turns after this long at 0
+ *                            (for example on a slope), turn anyway.
  */
 #define MOTOR_MAX_SPEED_PERCENT 100
 #define MOTOR_ACCEL_PER_S       800
 #define MOTOR_DECEL_PER_S       2000
 #define MOTOR_REVERSE_DELAY_MS  500
+#define MOTOR_REVERSE_MAX_WAIT_MS 3000
 #define MOTOR_UPDATE_PERIOD_MS  10      /* ramp step interval */
 
 /* ============================================================================
@@ -67,6 +72,9 @@
 #endif
 #if ((MOTOR_ACCEL_PER_S * MOTOR_UPDATE_PERIOD_MS) < 1000) || ((MOTOR_DECEL_PER_S * MOTOR_UPDATE_PERIOD_MS) < 1000)
 #error "app_config.h: ramp too slow for MOTOR_UPDATE_PERIOD_MS (needs at least 1 per mille per step)"
+#endif
+#if (MOTOR_REVERSE_MAX_WAIT_MS < MOTOR_REVERSE_DELAY_MS)
+#error "app_config.h: MOTOR_REVERSE_MAX_WAIT_MS must not be smaller than MOTOR_REVERSE_DELAY_MS"
 #endif
 #if (TASK3_MAX_PERCENT < 5) || (TASK3_MAX_PERCENT > 100) || (TASK3_STEP_PERCENT < 1) || (TASK3_STEP_PERCENT > 50)
 #error "app_config.h: TASK3_MAX_PERCENT must be 5..100 and TASK3_STEP_PERCENT 1..50"
