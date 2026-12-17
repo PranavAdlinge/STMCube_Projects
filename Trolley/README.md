@@ -267,8 +267,8 @@ When the Trolley board starts, it prints the driver pins and the direction
 settings. Check them once:
 
 ```
-Driver 1: EL PA5  Z/F PB10  Signal PB2  VR PA9 (TIM1 CH2)  (direction invert 1)
-Driver 2: EL PA6  Z/F PB1  Signal PB0  VR PA8 (TIM1 CH1)  (direction invert 0)
+Driver 1: EL PA5  Z/F PB10  Signal PB2  VR PA9 (TIM1 CH2)  (direction invert 0)
+Driver 2: EL PA6  Z/F PB1  Signal PB0  VR PA8 (TIM1 CH1)  (direction invert 1)
 ```
 
 ---
@@ -328,8 +328,11 @@ Read from left to right, with the three big capacitors at the top:
 
 - **Wire driver 2 exactly like driver 1** (same colours on the same pads).
 - The right motor is mounted mirrored. So with the same wiring it turns the
-  other way, seen from the trolley. That is why the settings are
-  `MOTOR1_DIR_INVERT 1` (left) and `MOTOR2_DIR_INVERT 0` (right).
+  other way, seen from the trolley. That is why the two drivers have
+  different settings: `MOTOR1_DIR_INVERT 0` (left) and `MOTOR2_DIR_INVERT 1`
+  (right). These values were found on the assembled trolley: with the old
+  values (1 / 0) the trolley rolled **backward** on "forward" in the Task 3
+  test, so both were flipped.
   **Check this with the wheels lifted** ([step 9.4](#94-wheels-lifted-direction-check)).
 - If you ever swap thick motor wires, swap the **thin hall wires in the same
   way**. Otherwise the motor shakes, makes noise and gets hot.
@@ -489,8 +492,8 @@ of each:
 
 | What you see | Fix (in `Trolley_Receiver/Core/Inc/board_config.h`) |
 |--------------|------------------------------------------------------|
-| Left wheel turns backward | flip `MOTOR1_DIR_INVERT` (1 → 0) |
-| Right wheel turns backward | flip `MOTOR2_DIR_INVERT` (0 → 1) |
+| Left wheel turns backward | flip `MOTOR1_DIR_INVERT` (0 → 1) |
+| Right wheel turns backward | flip `MOTOR2_DIR_INVERT` (1 → 0) |
 | Stick forward + right → the **left** wheel slows down (should be the right one) | `MOTOR_LEFT_DRIVER` 1 → 2 (left and right are swapped) |
 | A wheel shakes, hums, or gets hot | Battery off. Phase and hall wires do not match. Check 6.3. |
 
@@ -570,7 +573,7 @@ After changing a setting, **build and flash that board** again.
 | Make the trolley slower overall | `Trolley_Receiver/Core/Inc/app_config.h` | `MOTOR_MAX_SPEED_PERCENT` (100) |
 | Make starting / stopping gentler | `Trolley_Receiver/Core/Inc/app_config.h` | `MOTOR_ACCEL_PER_S` (800), `MOTOR_DECEL_PER_S` (2000); smaller = gentler |
 | Change the wait before a wheel reverses | `Trolley_Receiver/Core/Inc/app_config.h` | `MOTOR_REVERSE_DELAY_MS` (3000), `MOTOR_REVERSE_MAX_WAIT_MS` (6000) |
-| Fix a wheel direction | `Trolley_Receiver/Core/Inc/board_config.h` | `MOTOR1_DIR_INVERT` (1), `MOTOR2_DIR_INVERT` (0) |
+| Fix a wheel direction | `Trolley_Receiver/Core/Inc/board_config.h` | `MOTOR1_DIR_INVERT` (0), `MOTOR2_DIR_INVERT` (1) |
 | Swap left and right wheel | `Trolley_Receiver/Core/Inc/board_config.h` | `MOTOR_LEFT_DRIVER` (1) |
 | Move driver 2 to other pins | `Trolley_Receiver/Core/Inc/board_config.h` | `MOTOR2_EL_...`, `MOTOR2_DIR_...`, `MOTOR2_SIG_...` |
 | Correct the rpm / km/h shown | `Trolley_Receiver/Core/Inc/board_config.h` | `MOTOR_SIGNAL_PULSES_PER_REV` (75), `WHEEL_DIAMETER_MM` (250) |

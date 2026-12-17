@@ -164,14 +164,15 @@ extern "C" {
 /* Direction per driver: 1 swaps forward / reverse for that driver.
    On a trolley the two wheels face opposite ways, so usually ONE of them is
    inverted. Our motors are wired with blue and yellow swapped on both
-   connectors (see section 4), which turns both motors the other way, so
-   driver 1 is inverted here instead of driver 2.
+   connectors (see section 4), which turns both motors the other way.
+   Checked on the assembled trolley (Task 3 test): with 1 / 0 the trolley
+   rolled BACKWARD on "forward", so both values were flipped to 0 / 1.
    Check with the wheels lifted: stick forward must turn each wheel the way
    that rolls the trolley FORWARD; if a wheel turns the wrong way, change its
    value (0 <-> 1). Allowed: 0 or 1.
  */
-#define MOTOR1_DIR_INVERT       1
-#define MOTOR2_DIR_INVERT       0
+#define MOTOR1_DIR_INVERT       0
+#define MOTOR2_DIR_INVERT       1
 
 /* Speed pulses per wheel revolution on the Signal output, used to show RPM.
    JYQD: 3 pulses per pole pair per revolution. Our motors (Robokits
